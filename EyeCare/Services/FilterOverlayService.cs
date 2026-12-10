@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
-using System.Threading;
+using Microsoft.UI.Dispatching;
 using EyeCare.Models;
 using NativeMethods = EyeCare.Native.NativeMethods;
 
@@ -24,16 +24,16 @@ public class FilterOverlayService
 
     private readonly SettingsService _settings;
     private readonly List<MonitorOverlay> _overlays = new();
-    private Timer? _dayNightTimer;
+    private DispatcherQueueTimer? _dayNightTimer;
     private bool _initialized;
+    private bool _disposed;
 
     // 平滑缓动过渡状态
     private double _currentBlueAlpha = 0;
     private double _currentDimAlpha = 0;
     private double _targetBlueAlpha = 0;
     private double _targetDimAlpha = 0;
-    private Timer? _transitionTimer;
-    private readonly object _transitionLock = new();
+    private DispatcherQueueTimer? _transitionTimer;
     private List<NativeMethods.RECT> _hardwareDimmedRects = new();
 
     private class MonitorOverlay
@@ -66,6 +66,7 @@ public class FilterOverlayService
     /// <summary>显示器插拔或分辨率变更后重新枚举并重建所有覆盖窗口。</summary>
     public void Reinitialize()
     {
+        if (_disposed) return;
         EnsureInitialized();
         foreach (var overlay in _overlays)
         {
@@ -149,6 +150,7 @@ public class FilterOverlayService
     /// <summary>根据当前设置刷新所有覆盖窗口的颜色 / 透明度（支持平滑渐变与白名单避让）。</summary>
     public void ApplySettings(bool immediate = false)
     {
+        if (_disposed) return;
         EnsureInitialized();
 
         var s = _settings.Data;
@@ -156,11 +158,21 @@ public class FilterOverlayService
         // 自动昼夜模式下每分钟刷新一次，让色温随日落平滑过渡
         if (s.AutoDayNight)
         {
-            _dayNightTimer ??= new Timer(_ => App.UiDispatcher.TryEnqueue(() => ApplySettings()), null, 60000, 60000);
+            if (_dayNightTimer is null)
+            {
+                _dayNightTimer = App.UiDispatcher.CreateTimer();
+                _dayNightTimer.Interval = TimeSpan.FromMinutes(1);
+                // 昼夜刷新也必须走统一入口，Gamma 模式才能同步更新有效色温。
+                _dayNightTimer.Tick += (_, _) =>
+                {
+                    if (!_disposed) App.ApplyFilters();
+                };
+                _dayNightTimer.Start();
+            }
         }
         else
         {
-            _dayNightTimer?.Dispose();
+            _dayNightTimer?.Stop();
             _dayNightTimer = null;
         }
 
@@ -194,52 +206,54 @@ public class FilterOverlayService
             hardwareDimmed.AddRange(App.DdcCi.HardwareDimmedRects);
         }
 
-        lock (_transitionLock)
-        {
-            _targetBlueAlpha = targetBlueAlpha;
-            _targetDimAlpha = targetDimAlpha;
-            _hardwareDimmedRects = hardwareDimmed;
+        _targetBlueAlpha = targetBlueAlpha;
+        _targetDimAlpha = targetDimAlpha;
+        _hardwareDimmedRects = hardwareDimmed;
 
-            if (immediate || !s.SmoothTransitionEnabled)
+        if (immediate || !s.SmoothTransitionEnabled)
+        {
+            _currentBlueAlpha = targetBlueAlpha;
+            _currentDimAlpha = targetDimAlpha;
+            _transitionTimer?.Stop();
+            RenderAlphas((byte)targetBlueAlpha, (byte)targetDimAlpha);
+        }
+        else
+        {
+            // 窗口动画与创建、重建、销毁都在同一 UI 线程，避免跨线程 ShowWindow
+            // 等待 UI 消息时与锁互相阻塞，也避免枚举正在被修改的覆盖层列表。
+            if (_transitionTimer is null)
             {
-                _currentBlueAlpha = targetBlueAlpha;
-                _currentDimAlpha = targetDimAlpha;
-                _transitionTimer?.Change(Timeout.Infinite, Timeout.Infinite);
-                RenderAlphas((byte)targetBlueAlpha, (byte)targetDimAlpha);
+                _transitionTimer = App.UiDispatcher.CreateTimer();
+                _transitionTimer.Interval = TimeSpan.FromMilliseconds(20);
+                _transitionTimer.Tick += (_, _) => OnTransitionTick();
             }
-            else
-            {
-                _transitionTimer ??= new Timer(OnTransitionTick, null, 0, 20);
-                _transitionTimer.Change(0, 20);
-            }
+            _transitionTimer.Start();
         }
     }
 
-    private void OnTransitionTick(object? state)
+    private void OnTransitionTick()
     {
-        lock (_transitionLock)
+        if (_disposed) return;
+        double dBlue = _targetBlueAlpha - _currentBlueAlpha;
+        double dDim = _targetDimAlpha - _currentDimAlpha;
+
+        bool blueDone = Math.Abs(dBlue) < 0.8;
+        bool dimDone = Math.Abs(dDim) < 0.8;
+
+        if (blueDone && dimDone)
         {
-            double dBlue = _targetBlueAlpha - _currentBlueAlpha;
-            double dDim = _targetDimAlpha - _currentDimAlpha;
-
-            bool blueDone = Math.Abs(dBlue) < 0.8;
-            bool dimDone = Math.Abs(dDim) < 0.8;
-
-            if (blueDone && dimDone)
-            {
-                _currentBlueAlpha = _targetBlueAlpha;
-                _currentDimAlpha = _targetDimAlpha;
-                _transitionTimer?.Change(Timeout.Infinite, Timeout.Infinite);
-            }
-            else
-            {
-                _currentBlueAlpha += dBlue * 0.25;
-                _currentDimAlpha += dDim * 0.25;
-            }
-
-            RenderAlphas((byte)Math.Clamp(Math.Round(_currentBlueAlpha), 0, 255),
-                         (byte)Math.Clamp(Math.Round(_currentDimAlpha), 0, 255));
+            _currentBlueAlpha = _targetBlueAlpha;
+            _currentDimAlpha = _targetDimAlpha;
+            _transitionTimer?.Stop();
         }
+        else
+        {
+            _currentBlueAlpha += dBlue * 0.25;
+            _currentDimAlpha += dDim * 0.25;
+        }
+
+        RenderAlphas((byte)Math.Clamp(Math.Round(_currentBlueAlpha), 0, 255),
+                     (byte)Math.Clamp(Math.Round(_currentDimAlpha), 0, 255));
     }
 
     private void RenderAlphas(byte blueAlpha, byte dimAlpha)
@@ -287,9 +301,11 @@ public class FilterOverlayService
     /// <summary>关闭并销毁所有覆盖窗口。</summary>
     public void Dispose()
     {
-        _transitionTimer?.Dispose();
+        if (_disposed) return;
+        _disposed = true;
+        _transitionTimer?.Stop();
         _transitionTimer = null;
-        _dayNightTimer?.Dispose();
+        _dayNightTimer?.Stop();
         _dayNightTimer = null;
 
         foreach (var overlay in _overlays)

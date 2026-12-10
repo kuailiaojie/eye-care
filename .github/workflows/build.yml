@@ -45,6 +45,12 @@ jobs:
             Write-Error "Expected .NET 8 SDK, found $sdkVersion"
           }
 
+      - name: Validate UI regressions
+        run: python tools/validate_ui_regressions.py
+
+      - name: Validate service regressions
+        run: dotnet run --project tools/ServiceRegressionChecks/ServiceRegressionChecks.csproj -c Release
+
       - name: Restore ${{ matrix.name }}
         run: >
           dotnet restore EyeCare/EyeCare.csproj

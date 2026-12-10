@@ -16,6 +16,7 @@ public class BreakReminderService : IDisposable
     private int _remainingBreakSeconds;
     private bool _onBreak;
     private int _workedSinceLongBreakSeconds;
+    private int _unrecordedWorkSeconds;
 
     /// <summary>工作计时每秒进度（秒）。</summary>
     public event Action<int, int>? WorkTick;     // (已工作秒, 工作间隔秒)
@@ -53,11 +54,11 @@ public class BreakReminderService : IDisposable
     public (string status, int progressPercent) GetCurrentStatus()
     {
         var s = _settings.Data;
-        if (!s.BreakReminderEnabled)
-            return ("休息提醒已关闭", 0);
-
         if (_onBreak)
             return ($"正在休息中 (剩余 {_remainingBreakSeconds} 秒)", 100);
+
+        if (!s.BreakReminderEnabled)
+            return ("休息提醒已关闭", 0);
 
         if (s.PauseOnFullscreen && App.FullscreenPause.IsFullscreenActive)
             return ("全屏程序运行中 (已暂停计时)", 0);
@@ -87,8 +88,8 @@ public class BreakReminderService : IDisposable
 
     public void Start()
     {
-        _timer?.Dispose();
-        _timer = new Timer(Tick, null, 0, 1000);
+        // 设置变化只更新数据，不重启计时器；首次计时也要等完整一秒。
+        _timer ??= new Timer(Tick, null, 1000, 1000);
     }
 
     /// <summary>手动手动触发一次休息。</summary>
@@ -124,24 +125,7 @@ public class BreakReminderService : IDisposable
     private void Tick(object? state)
     {
         var s = _settings.Data;
-        if (!s.BreakReminderEnabled)
-            return;
-
-        // 全屏程序（游戏/视频/演示）期间暂停计时，避免休息弹窗打断
-        if (s.PauseOnFullscreen && App.FullscreenPause.IsFullscreenActive && !_onBreak)
-        {
-            return; // 暂停工作计时
-        }
-
-        // 智能暂停：用户离开电脑时暂停
-        if (s.SmartPause && IsUserAway())
-        {
-            if (!_onBreak)
-            {
-                return; // 暂停工作计时
-            }
-        }
-
+        // 自动提醒关闭后，手动发起或已经开始的休息仍须倒计时并正常结束。
         if (_onBreak)
         {
             _remainingBreakSeconds--;
@@ -156,11 +140,22 @@ public class BreakReminderService : IDisposable
             return;
         }
 
-        // 工作状态
+        if (!s.BreakReminderEnabled)
+            return;
+
+        // 全屏与离开电脑只暂停工作计时，不暂停正在进行的休息。
+        if (s.PauseOnFullscreen && App.FullscreenPause.IsFullscreenActive)
+            return;
+        if (s.SmartPause && IsUserAway())
+            return;
+
+        // 统计余数独立于本轮计时，避免休息、推迟或重置时丢失不足一分钟的工作量。
         _elapsedWorkSeconds++;
         _workedSinceLongBreakSeconds++;
-        if (_elapsedWorkSeconds > 0 && _elapsedWorkSeconds % 60 == 0)
+        _unrecordedWorkSeconds++;
+        if (_unrecordedWorkSeconds >= 60)
         {
+            _unrecordedWorkSeconds -= 60;
             MinuteWorked?.Invoke();
         }
         int intervalMin = Math.Clamp(s.WorkIntervalMinutes, 1, 180);

@@ -52,7 +52,13 @@ public class DdcCiService : IDisposable
     /// </summary>
     public bool TrySetHardwareBrightness(double brightnessNormalized)
     {
-        if (!_settings.Data.DdcCiBrightnessEnabled) return false;
+        if (!_settings.Data.DdcCiBrightnessEnabled ||
+            (_settings.Data.PauseOnFullscreen && App.FullscreenPause.IsFullscreenActive))
+        {
+            // 与软件遮罩保持一致：全屏暂停时恢复原始背光，离开全屏后再重新调暗。
+            RestoreHardwareBrightness();
+            return false;
+        }
 
         brightnessNormalized = Math.Clamp(brightnessNormalized, 0.0, 1.0);
         bool anySuccess = false;

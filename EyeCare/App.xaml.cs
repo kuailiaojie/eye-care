@@ -75,6 +75,7 @@ public partial class App : Application
     /// <summary>同时刷新覆盖层、Gamma 校正与硬件背光（所有过滤设置变更统一走这里）。</summary>
     public static void ApplyFilters()
     {
+        if (_isExiting) return;
         // 先更新硬件背光，覆盖层再据此判断是否还需要叠加软件变暗，避免双重调暗。
         ApplyHardwareBrightness();
 

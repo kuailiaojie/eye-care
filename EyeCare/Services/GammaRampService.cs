@@ -24,6 +24,7 @@ public class GammaRampService : IDisposable
     private readonly List<DisplayRamp> _displays = new();
     private Timer? _reapplyTimer;
     private bool _active;
+    private bool _disposed;
 
     // 平滑缓动过渡状态
     private double _currentR = 1.0;
@@ -36,7 +37,10 @@ public class GammaRampService : IDisposable
     private readonly object _rampLock = new();
 
     /// <summary>Gamma 校正当前是否生效。</summary>
-    public bool IsActive => _active;
+    public bool IsActive
+    {
+        get { lock (_rampLock) return _active; }
+    }
 
     private class DisplayRamp
     {
@@ -52,40 +56,41 @@ public class GammaRampService : IDisposable
     /// <summary>按当前设置应用（或关闭）Gamma 校正（支持平滑渐变与白名单避让）。</summary>
     public void ApplySettings(bool immediate = false)
     {
-        var s = _settings.Data;
-        bool fullscreenPaused = s.PauseOnFullscreen && App.FullscreenPause.IsFullscreenActive;
-        bool bypassActive = s.AppBypassEnabled && App.AppBypass != null && App.AppBypass.IsBypassActive;
-        bool shouldBeActive = s.BlueLightEnabled && s.FilterMode == FilterMode.GammaRamp && !fullscreenPaused && !bypassActive;
-
-        double targetR = 1.0, targetG = 1.0, targetB = 1.0;
-        if (shouldBeActive)
-        {
-            int kelvin = DayNightSchedule.GetEffectiveColorTemperature(s);
-            GetTemperatureMultipliers(kelvin, ref targetR, ref targetG, ref targetB);
-            double strength = Math.Clamp(s.FilterStrength, 0.0, 1.0);
-            targetR = 1.0 - (1.0 - targetR) * strength;
-            targetG = 1.0 - (1.0 - targetG) * strength;
-            targetB = 1.0 - (1.0 - targetB) * strength;
-        }
-
-        if (shouldBeActive && !_active)
-        {
-            try
-            {
-                EnumerateDisplays();
-            }
-            catch
-            {
-                _displays.Clear();
-                return;
-            }
-            _active = true;
-            _reapplyTimer?.Dispose();
-            _reapplyTimer = new Timer(_ => ApplyRamps(), null, 10000, 10000);
-        }
-
         lock (_rampLock)
         {
+            if (_disposed) return;
+            var s = _settings.Data;
+            bool fullscreenPaused = s.PauseOnFullscreen && App.FullscreenPause.IsFullscreenActive;
+            bool bypassActive = s.AppBypassEnabled && App.AppBypass != null && App.AppBypass.IsBypassActive;
+            bool shouldBeActive = s.BlueLightEnabled && s.FilterMode == FilterMode.GammaRamp && !fullscreenPaused && !bypassActive;
+
+            double targetR = 1.0, targetG = 1.0, targetB = 1.0;
+            if (shouldBeActive)
+            {
+                int kelvin = DayNightSchedule.GetEffectiveColorTemperature(s);
+                GetTemperatureMultipliers(kelvin, ref targetR, ref targetG, ref targetB);
+                double strength = Math.Clamp(s.FilterStrength, 0.0, 1.0);
+                targetR = 1.0 - (1.0 - targetR) * strength;
+                targetG = 1.0 - (1.0 - targetG) * strength;
+                targetB = 1.0 - (1.0 - targetB) * strength;
+            }
+
+            if (shouldBeActive && !_active)
+            {
+                try
+                {
+                    EnumerateDisplays();
+                }
+                catch
+                {
+                    _displays.Clear();
+                    return;
+                }
+                _active = true;
+                _reapplyTimer?.Dispose();
+                _reapplyTimer = new Timer(_ => ApplyRamps(), null, 10000, 10000);
+            }
+
             _targetR = targetR;
             _targetG = targetG;
             _targetB = targetB;
@@ -118,6 +123,7 @@ public class GammaRampService : IDisposable
     {
         lock (_rampLock)
         {
+            if (_disposed || !_active) return;
             double dR = _targetR - _currentR;
             double dG = _targetG - _currentG;
             double dB = _targetB - _currentB;
@@ -149,22 +155,27 @@ public class GammaRampService : IDisposable
 
     public void Disable()
     {
-        if (!_active) return;
-        _active = false;
-        _transitionTimer?.Change(Timeout.Infinite, Timeout.Infinite);
-        _reapplyTimer?.Dispose();
-        _reapplyTimer = null;
-        RestoreOriginals();
-        _currentR = 1.0;
-        _currentG = 1.0;
-        _currentB = 1.0;
+        lock (_rampLock)
+        {
+            if (!_active) return;
+            _active = false;
+            _transitionTimer?.Change(Timeout.Infinite, Timeout.Infinite);
+            _reapplyTimer?.Dispose();
+            _reapplyTimer = null;
+            // 和驱动写入使用同一把锁，确保恢复原色后没有旧重放再次写回暖色。
+            RestoreOriginals();
+            _currentR = 1.0;
+            _currentG = 1.0;
+            _currentB = 1.0;
+        }
     }
 
     /// <summary>显示器插拔或分辨率变更后重新枚举并挂接新显示器。</summary>
     public void Reinitialize()
     {
-        if (_active)
+        lock (_rampLock)
         {
+            if (_disposed || !_active) return;
             RestoreOriginals();
             try
             {
@@ -216,8 +227,11 @@ public class GammaRampService : IDisposable
     /// <summary>把当前色温系数的 Ramp 应用到所有显示器。</summary>
     private void ApplyRamps()
     {
-        if (!_active) return;
-        ApplyRampsWithMultiplier(_currentR, _currentG, _currentB);
+        lock (_rampLock)
+        {
+            if (_disposed || !_active) return;
+            ApplyRampsWithMultiplier(_currentR, _currentG, _currentB);
+        }
     }
 
     private void ApplyRampsWithMultiplier(double r, double g, double b)
@@ -283,36 +297,40 @@ public class GammaRampService : IDisposable
     /// </summary>
     public void ResetToStandardSRgb()
     {
-        try
+        lock (_rampLock)
         {
-            var linear = GenerateLinearRamp();
-            uint i = 0;
-            while (true)
+            if (_disposed) return;
+            try
             {
-                var dd = new NativeMethods.DISPLAY_DEVICE { cb = (uint)Marshal.SizeOf<NativeMethods.DISPLAY_DEVICE>() };
-                if (!NativeMethods.EnumDisplayDevices(null, i, ref dd, 0))
-                    break;
-
-                if ((dd.StateFlags & NativeMethods.DISPLAY_DEVICE_ATTACHED_TO_DESKTOP) != 0)
+                var linear = GenerateLinearRamp();
+                uint i = 0;
+                while (true)
                 {
-                    var hdc = NativeMethods.CreateDC(null, dd.DeviceName, null, IntPtr.Zero);
-                    if (hdc != IntPtr.Zero)
-                    {
-                        NativeMethods.SetDeviceGammaRamp(hdc, linear);
-                        NativeMethods.DeleteDC(hdc);
-                    }
-                }
-                i++;
-            }
+                    var dd = new NativeMethods.DISPLAY_DEVICE { cb = (uint)Marshal.SizeOf<NativeMethods.DISPLAY_DEVICE>() };
+                    if (!NativeMethods.EnumDisplayDevices(null, i, ref dd, 0))
+                        break;
 
-            foreach (var d in _displays)
-            {
-                Array.Copy(linear, d.Original, linear.Length);
+                    if ((dd.StateFlags & NativeMethods.DISPLAY_DEVICE_ATTACHED_TO_DESKTOP) != 0)
+                    {
+                        var hdc = NativeMethods.CreateDC(null, dd.DeviceName, null, IntPtr.Zero);
+                        if (hdc != IntPtr.Zero)
+                        {
+                            NativeMethods.SetDeviceGammaRamp(hdc, linear);
+                            NativeMethods.DeleteDC(hdc);
+                        }
+                    }
+                    i++;
+                }
+
+                foreach (var d in _displays)
+                {
+                    Array.Copy(linear, d.Original, linear.Length);
+                }
             }
-        }
-        catch
-        {
-            // 忽略
+            catch
+            {
+                // 忽略
+            }
         }
     }
 
@@ -384,8 +402,13 @@ public class GammaRampService : IDisposable
 
     public void Dispose()
     {
-        _transitionTimer?.Dispose();
-        _transitionTimer = null;
-        Disable();
+        lock (_rampLock)
+        {
+            if (_disposed) return;
+            _disposed = true;
+            Disable();
+            _transitionTimer?.Dispose();
+            _transitionTimer = null;
+        }
     }
 }
