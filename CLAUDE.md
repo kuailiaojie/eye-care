@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 EyeCare (护眼助手) is a Windows-only eye-care utility: a WinUI 3 desktop app (.NET 8, Windows App SDK 1.6) that overlays blue-light filtering, controls brightness, runs 20-20-20 break reminders, lives in the system tray, and shows a desktop widget. It is distributed as a self-contained MSIX from the Microsoft Store (Store ID `9N57F4STPJQD`). UI strings and code comments are Chinese.
 
-There is no unit-test project. The only automated check besides building is `python tools/validate_ui_regressions.py`.
+There is no conventional unit-testing framework. The repository has .NET executable behavior tests that directly compile production sources, plus service regression checks and Python architecture/UI guards.
 
 ## Commands
 
@@ -18,7 +18,12 @@ dotnet restore EyeCare/EyeCare.csproj -p:Platform=x64 -r win-x64
 dotnet build   EyeCare/EyeCare.csproj -c Release -p:Platform=x64 -r win-x64
 dotnet publish EyeCare/EyeCare.csproj -c Release -p:Platform=x64 -r win-x64 --self-contained true -o publish
 
-# UI regression guard (enforces the page/handler invariants listed below)
+# Behavior tests and CI regression guards
+# These executable tests compile production sources directly; no test framework package is used.
+dotnet run --project tests/EyeCare.BehaviorTests/EyeCare.BehaviorTests.csproj -c Release
+dotnet run --project tools/ServiceRegressionChecks/ServiceRegressionChecks.csproj -c Release
+python tools/validate_filter_architecture.py
+python tools/validate_break_architecture.py
 python tools/validate_ui_regressions.py
 
 # Local MSIX build (run inside a VS Developer Command Prompt; needs Windows SDK MakeAppx)
