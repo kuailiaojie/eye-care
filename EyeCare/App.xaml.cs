@@ -259,9 +259,7 @@ public partial class App : Application
     private static void ToggleBrightnessFromTray()
     {
         var s = Settings.Data;
-        s.BrightnessEnabled = !s.BrightnessEnabled;
-        if (s.BrightnessEnabled && s.Brightness >= 0.999)
-            s.Brightness = 0.85;
+        s.SetBrightnessEnabled(!s.BrightnessEnabled);
         Settings.Save();
         ApplyFilters();
     }

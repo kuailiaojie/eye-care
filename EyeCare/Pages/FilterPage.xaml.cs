@@ -146,12 +146,8 @@ public sealed partial class FilterPage : Page
     private void BrightnessSwitch_Toggled(object sender, RoutedEventArgs e)
     {
         if (_loading) return;
-        if (BrightnessSwitch.IsOn && App.Settings.Data.Brightness >= 0.999)
-        {
-            App.Settings.Data.Brightness = 0.85;
-            BrightnessSlider.Value = 0.85;
-        }
-        App.Settings.Data.BrightnessEnabled = BrightnessSwitch.IsOn;
+        App.Settings.Data.SetBrightnessEnabled(BrightnessSwitch.IsOn);
+        SyncUiFromSettings();
         Apply();
     }
 

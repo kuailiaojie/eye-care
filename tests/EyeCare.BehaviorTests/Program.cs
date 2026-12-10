@@ -411,6 +411,83 @@ Test("休息服务：长休息按累计工作触发并重置长周期", () =>
     Equal(5, service.GetStatusSnapshot().RemainingBreakSeconds);
 });
 
+Test("亮度开关：显式启用时将近原始亮度调整到可见的 85%", () =>
+{
+    foreach (double brightness in new[] { 0.999, 1.0, 1.2 })
+    {
+        var settings = new AppSettings { Brightness = brightness };
+        settings.SetBrightnessEnabled(true);
+        Equal(true, settings.BrightnessEnabled);
+        Near(0.85, settings.Brightness);
+    }
+});
+Test("亮度开关：启用时保留阈值以下的自定义值", () =>
+{
+    foreach (double brightness in new[] { -0.1, 0.0, 0.2, 0.85, 0.998999 })
+    {
+        var settings = new AppSettings { Brightness = brightness };
+        settings.SetBrightnessEnabled(true);
+        Equal(true, settings.BrightnessEnabled);
+        Near(brightness, settings.Brightness);
+    }
+});
+Test("亮度开关：禁用不改写保存的亮度", () =>
+{
+    foreach (double brightness in new[] { 0.5, 0.999, 1.0 })
+    {
+        var settings = new AppSettings { BrightnessEnabled = true, Brightness = brightness };
+        settings.SetBrightnessEnabled(false);
+        Equal(false, settings.BrightnessEnabled);
+        Near(brightness, settings.Brightness);
+    }
+});
+Test("亮度开关：只改变亮度开关和必要的亮度值", () =>
+{
+    var settings = new AppSettings
+    {
+        Brightness = 1.0,
+        CurrentProfile = SceneProfile.Original,
+        BlueLightEnabled = false,
+        ColorTemperature = 6500,
+        BreakReminderEnabled = false,
+        DdcCiBrightnessEnabled = false
+    };
+    settings.SetBrightnessEnabled(true);
+    Equal(SceneProfile.Original, settings.CurrentProfile);
+    Equal(false, settings.BlueLightEnabled);
+    Equal(6500, settings.ColorTemperature);
+    Equal(false, settings.BreakReminderEnabled);
+    Equal(false, settings.DdcCiBrightnessEnabled);
+});
+Test("亮度开关：原色预设保留 100%，下次显式启用才使用 85%", () =>
+{
+    var settings = new AppSettings();
+    settings.ApplyProfile(SceneProfile.Original);
+    Equal(false, settings.BrightnessEnabled);
+    Near(1.0, settings.Brightness);
+    settings.SetBrightnessEnabled(true);
+    Near(0.85, settings.Brightness);
+    settings.ApplyProfile(SceneProfile.Original);
+    Equal(false, settings.BrightnessEnabled);
+    Near(1.0, settings.Brightness);
+});
+Test("亮度开关：JSON 赋值不触发显式启用规则，属性顺序不影响结果", () =>
+{
+    foreach (string json in new[]
+    {
+        "{\"Brightness\":1.0,\"BrightnessEnabled\":true}",
+        "{\"BrightnessEnabled\":true,\"Brightness\":1.0}",
+        "{\"BrightnessEnabled\":false,\"Brightness\":1.0}"
+    })
+    {
+        var settings = JsonSerializer.Deserialize<AppSettings>(json)!;
+        Near(1.0, settings.Brightness);
+        var restored = JsonSerializer.Deserialize<AppSettings>(JsonSerializer.Serialize(settings))!;
+        Equal(settings.BrightnessEnabled, restored.BrightnessEnabled);
+        Near(1.0, restored.Brightness);
+    }
+});
+
 // 既有行为基线：真实生产时间表及 JSON 字符串枚举契约。
 Test("昼夜边界与过渡值保持兼容", () =>
 {

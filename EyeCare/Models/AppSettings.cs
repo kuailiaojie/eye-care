@@ -105,6 +105,14 @@ public class AppSettings
     /// <summary>亮度系数 0.0 ~ 1.0（1.0 为原始亮度）。</summary>
     public double Brightness { get; set; } = 0.85;
 
+    /// <summary>显式切换亮度调节；与 JSON 属性赋值和场景预设分开。</summary>
+    public void SetBrightnessEnabled(bool enabled)
+    {
+        if (enabled && Brightness >= 0.999)
+            Brightness = 0.85;
+        BrightnessEnabled = enabled;
+    }
+
     /// <summary>是否根据时间自动调节亮度。</summary>
     public bool AutoBrightness { get; set; } = false;
 
