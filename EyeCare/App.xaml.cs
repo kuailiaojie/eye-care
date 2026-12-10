@@ -397,9 +397,9 @@ public partial class App : Application
 
         FilterOverlay = new Services.FilterOverlayService(UiDispatcher);
         GammaRamp = new Services.GammaRampService();
-        BreakReminder = new Services.BreakReminderService(Settings);
-        Startup = new Services.StartupService();
         FullscreenPause = new Services.FullscreenPauseService();
+        BreakReminder = new Services.BreakReminderService(Settings, () => FullscreenPause.IsFullscreenActive);
+        Startup = new Services.StartupService();
         Stats = new Services.EyeHealthStatsStore();
         AppBypass = new Services.AppBypassService(Settings);
         DdcCi = new Services.DdcCiService();

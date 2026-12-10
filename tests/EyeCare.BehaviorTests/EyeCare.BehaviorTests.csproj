@@ -12,5 +12,8 @@
     <Compile Include="../../EyeCare/Services/DayNightSchedule.cs" Link="Production/DayNightSchedule.cs" />
     <Compile Include="../../EyeCare/Services/FilterPlan.cs" Link="Production/FilterPlan.cs" />
     <Compile Include="../../EyeCare/Services/GammaRampCurve.cs" Link="Production/GammaRampCurve.cs" />
+    <Compile Include="../../EyeCare/Services/BreakStatusSnapshot.cs" Link="Production/BreakStatusSnapshot.cs" />
+    <Compile Include="../../EyeCare/Services/BreakReminderService.cs" Link="Production/BreakReminderService.cs" />
+    <Compile Include="../../EyeCare/Services/SettingsService.cs" Link="Production/SettingsService.cs" />
   </ItemGroup>
 </Project>

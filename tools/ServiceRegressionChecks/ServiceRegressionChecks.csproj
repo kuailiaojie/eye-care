@@ -14,6 +14,7 @@
     <Compile Include="../../EyeCare/Services/DdcCiService.cs" Link="DdcCiService.cs" />
     <Compile Include="../../EyeCare/Services/FilterOverlayService.cs" Link="FilterOverlayService.cs" />
     <Compile Include="../../EyeCare/Services/GammaRampService.cs" Link="GammaRampService.cs" />
+    <Compile Include="../../EyeCare/Services/BreakStatusSnapshot.cs" Link="BreakStatusSnapshot.cs" />
     <Compile Include="../../EyeCare/Services/BreakReminderService.cs" Link="BreakReminderService.cs" />
   </ItemGroup>
 </Project>

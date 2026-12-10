@@ -42,7 +42,7 @@ Services 的旧式反向依赖 -> App（过滤器、休息服务、小组件、�
 | 滤镜策略 | `Services/FilterPlan.cs` | App 组合根按一次设置/环境快照计算；Overlay 与 Gamma 只应用同一计划 |
 | 色温时间表 | `Services/DayNightSchedule.cs` | 手动/固定 06–07、17–18 本地时间过渡 |
 | Gamma / 遮罩 / 背光资源 | 各自后端服务 | 每个后端只拥有自己的句柄、原值、动画和释放 |
-| 工作/休息计数 | BreakReminderService | 1s Timer 推进；页面/浮窗/托盘消费；外部可开始、跳过、推迟 |
+| 工作/休息计数与有效状态 | `BreakReminderService` / `BreakStatusSnapshot` | 1s Timer 推进并发布值快照；概览与小组件消费共享暂停状态；浮窗/托盘仍消费专用倒计时/tooltip 事件 |
 | 本地健康统计 | EyeHealthStatsStore | 工作分钟、完成/跳过事件累计；概览只展示 |
 | 主窗口与辅助窗口生命周期 | App / MainWindow | App 可重建主窗口；MainWindow 拥有休息窗口与副屏窗口 |
 | 小组件实例与刷新 | DesktopWidgetService | SettingsChanged 驱动显示；每秒刷新；窗口拥有 DPI/拖动行为 |
@@ -63,7 +63,7 @@ Services 的旧式反向依赖 -> App（过滤器、休息服务、小组件、�
 | --- | --- | --- |
 | 滤镜 | 两后端各自读取设置、全屏和避让，覆盖层持有昼夜定时器；硬件由 App 单独决定 | 已完成：`FilterPlan` 由 App 组合根计算，资源后端只应用计划；统一周期刷新 |
 | Gamma | 未被调用的 BuildRamp 与生产色温/强度插值重复；生成线性 Ramp 重复循环 | 已完成：纯数学权威实现，删除孤立兼容入口 |
-| 休息 | Tick、GetCurrentStatus、小组件分别推导暂停；服务内含 UI 字符串 | 单一状态快照/暂停判定；原生 idle 与领域判断分离 |
+| 休息 | Tick、概览、小组件分别推导暂停；服务内含 UI 字符串 | 已完成：服务生成有效状态值快照；概览/小组件消费状态；原生全屏/idle 事实以委托注入；保留不同展示契约 |
 | 亮度开关 | App、FilterPage、OverviewPage 各有 0.999 -> 0.85 规则 | 模型行为统一；不改变启用与读取存量设置的差别 |
 | UI | 两页场景选中样式；主题解析薄包装；BreakPage 不订阅外部设置变化 | 不为一致性创建无意义组件；先处理可验证行为 |
 | 托盘 | 两处命令 switch；无调用方 RefreshMenu 空接口 | 一个命令分派入口；确认调用方后删除空接口 |

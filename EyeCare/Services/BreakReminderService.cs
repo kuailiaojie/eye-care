@@ -11,6 +11,8 @@ namespace EyeCare.Services;
 public class BreakReminderService : IDisposable
 {
     private readonly SettingsService _settings;
+    private readonly Func<bool> _fullscreenActive;
+    private readonly Func<bool> _userAway;
     private Timer? _timer;
     private int _elapsedWorkSeconds;
     private int _remainingBreakSeconds;
@@ -50,31 +52,27 @@ public class BreakReminderService : IDisposable
     /// <summary>当前休息剩余秒数。</summary>
     public int RemainingBreakSeconds => Math.Max(0, _remainingBreakSeconds);
 
-    /// <summary>获取当前工作/休息状态的即时可读文本描述（供概览页打开时即刻展示）。</summary>
-    public (string status, int progressPercent) GetCurrentStatus()
+    /// <summary>状态可能变化时通知观察者；后台触发，界面订阅者须自行调度。</summary>
+    public event Action<BreakStatusSnapshot>? StatusChanged;
+
+    /// <summary>Timer、概览和小组件共同通过同一规则读取有效状态快照。</summary>
+    public BreakStatusSnapshot GetStatusSnapshot()
     {
-        var s = _settings.Data;
-        if (_onBreak)
-            return ($"正在休息中 (剩余 {_remainingBreakSeconds} 秒)", 100);
-
-        if (!s.BreakReminderEnabled)
-            return ("休息提醒已关闭", 0);
-
-        if (s.PauseOnFullscreen && App.FullscreenPause.IsFullscreenActive)
-            return ("全屏程序运行中 (已暂停计时)", 0);
-
-        if (s.SmartPause && IsUserAway())
-            return ("离开电脑中 (已智能暂停)", 0);
-
-        int total = Math.Clamp(s.WorkIntervalMinutes, 1, 180) * 60;
-        int pct = total > 0 ? (int)(_elapsedWorkSeconds * 100.0 / total) : 0;
-        string text = $"已工作 {_elapsedWorkSeconds / 60} 分 {_elapsedWorkSeconds % 60} 秒 / 目标 {total / 60} 分钟";
-        return (text, Math.Clamp(pct, 0, 100));
+        var settings = _settings.Data;
+        bool reminderEnabled = settings.BreakReminderEnabled;
+        bool fullscreen = reminderEnabled && !_onBreak && settings.PauseOnFullscreen && _fullscreenActive();
+        bool away = reminderEnabled && settings.SmartPause && !_onBreak && _userAway();
+        return BreakStatusSnapshot.Create(settings, _elapsedWorkSeconds, _remainingBreakSeconds,
+            _onBreak, fullscreen, away);
     }
 
-    public BreakReminderService(SettingsService settings)
+    private void PublishStatus() => StatusChanged?.Invoke(GetStatusSnapshot());
+
+    public BreakReminderService(SettingsService settings, Func<bool> fullscreenActive, Func<bool>? userAway = null)
     {
         _settings = settings;
+        _fullscreenActive = fullscreenActive;
+        _userAway = userAway ?? IsUserAway;
     }
 
     public void ApplySettings(bool resetTimer = false)
@@ -92,10 +90,11 @@ public class BreakReminderService : IDisposable
         _timer ??= new Timer(Tick, null, 1000, 1000);
     }
 
-    /// <summary>手动手动触发一次休息。</summary>
+    /// <summary>手动触发一次休息。</summary>
     public void StartBreakNow(bool longBreak = false)
     {
         BeginBreak(longBreak);
+        PublishStatus();
     }
 
     /// <summary>推迟休息：将已工作计时往前回拨指定分钟数。</summary>
@@ -103,6 +102,7 @@ public class BreakReminderService : IDisposable
     {
         if (_onBreak) return;
         _elapsedWorkSeconds = Math.Max(0, _elapsedWorkSeconds - minutes * 60);
+        PublishStatus();
     }
 
     /// <summary>结束当前休息，立即恢复工作。</summary>
@@ -114,19 +114,29 @@ public class BreakReminderService : IDisposable
         _remainingBreakSeconds = 0;
         BreakSkipped?.Invoke();
         BreakFinished?.Invoke(false);
+        PublishStatus();
     }
 
     /// <summary>手动重置工作计时。</summary>
     public void ResetWorkTimer()
     {
         _elapsedWorkSeconds = 0;
+        PublishStatus();
     }
 
     private void Tick(object? state)
     {
-        var s = _settings.Data;
-        // 自动提醒关闭后，手动发起或已经开始的休息仍须倒计时并正常结束。
-        if (_onBreak)
+        TickCore();
+        // 即使计时暂停也要通知，让界面能观察到全屏或离开状态的变化。
+        PublishStatus();
+    }
+
+    private void TickCore()
+    {
+        var snapshot = GetStatusSnapshot();
+
+        // 正在进行的休息是独立事实：提醒关闭或全屏期间也必须继续倒计时。
+        if (snapshot.IsOnBreak)
         {
             _remainingBreakSeconds--;
             BreakTick?.Invoke(Math.Max(0, _remainingBreakSeconds));
@@ -140,16 +150,10 @@ public class BreakReminderService : IDisposable
             return;
         }
 
-        if (!s.BreakReminderEnabled)
+        if (snapshot.State != BreakRunState.Working)
             return;
 
-        // 全屏与离开电脑只暂停工作计时，不暂停正在进行的休息。
-        if (s.PauseOnFullscreen && App.FullscreenPause.IsFullscreenActive)
-            return;
-        if (s.SmartPause && IsUserAway())
-            return;
-
-        // 统计余数独立于本轮计时，避免休息、推迟或重置时丢失不足一分钟的工作量。
+        var settings = _settings.Data;
         _elapsedWorkSeconds++;
         _workedSinceLongBreakSeconds++;
         _unrecordedWorkSeconds++;
@@ -158,21 +162,19 @@ public class BreakReminderService : IDisposable
             _unrecordedWorkSeconds -= 60;
             MinuteWorked?.Invoke();
         }
-        int intervalMin = Math.Clamp(s.WorkIntervalMinutes, 1, 180);
-        int workInterval = intervalMin * 60;
+
+        int workInterval = snapshot.WorkIntervalSeconds;
         WorkTick?.Invoke(_elapsedWorkSeconds, workInterval);
 
-        // 休息前温和预告（提前 30 秒）
-        if (s.PreBreakHeadsUpEnabled && (workInterval - _elapsedWorkSeconds == 30))
-        {
+        // 休息前温和预告（提前 30 秒）。
+        if (settings.PreBreakHeadsUpEnabled && workInterval - _elapsedWorkSeconds == 30)
             PreBreakNotice?.Invoke(30);
-        }
 
-        // 到达工作间隔 → 判断是短休息还是长休息
+        // 到达工作间隔 → 判断是短休息还是长休息。
         if (_elapsedWorkSeconds >= workInterval)
         {
-            bool isLong = s.LongBreakEnabled &&
-                _workedSinceLongBreakSeconds >= s.LongBreakIntervalMinutes * 60;
+            bool isLong = settings.LongBreakEnabled &&
+                _workedSinceLongBreakSeconds >= settings.LongBreakIntervalMinutes * 60;
             BeginBreak(isLong);
         }
     }

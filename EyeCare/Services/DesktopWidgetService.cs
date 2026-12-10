@@ -134,22 +134,7 @@ public class DesktopWidgetService : IDisposable
     {
         if (_window is null || !_visible) return;
 
-        var s = _settings.Data;
-        var br = App.BreakReminder;
-
-        // 与休息计时相同的暂停逻辑（全屏 / 离开电脑）
-        bool pausedFullscreen = s.PauseOnFullscreen && App.FullscreenPause.IsFullscreenActive && !br.IsOnBreak;
-        bool userAway = s.SmartPause && BreakReminderService.IsUserAway() && !br.IsOnBreak;
-
-        _window.Update(
-            elapsedSeconds: br.ElapsedWorkSeconds,
-            workIntervalSeconds: s.WorkIntervalMinutes * 60,
-            onBreak: br.IsOnBreak,
-            remainingBreakSeconds: br.RemainingBreakSeconds,
-            pausedFullscreen: pausedFullscreen,
-            userAway: userAway,
-            reminderEnabled: s.BreakReminderEnabled,
-            blueLightEnabled: s.BlueLightEnabled);
+        _window.Update(App.BreakReminder.GetStatusSnapshot(), _settings.Data.BlueLightEnabled);
     }
 
     /// <summary>主窗口关闭后仍保持小组件（托盘运行时小组件常驻）。</summary>

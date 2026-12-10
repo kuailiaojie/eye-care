@@ -33,6 +33,9 @@ jobs:
       - name: Validate filter architecture
         run: python tools/validate_filter_architecture.py
 
+      - name: Validate break architecture
+        run: python tools/validate_break_architecture.py
+
       - name: Validate UI regressions
         run: python tools/validate_ui_regressions.py
 
