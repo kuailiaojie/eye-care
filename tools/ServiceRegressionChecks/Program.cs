@@ -36,8 +36,10 @@ static void Reset()
     App.GammaRamp = null;
     App.FilterOverlay = null;
     App.DdcCi = null;
+    App.Settings = new SettingsService();
     App.IsExiting = false;
     App.UiDispatcher = new DispatcherQueue();
+    App.ResetFilterTimer();
     App.FullscreenPause = new FullscreenPauseService();
     App.AppBypass = new AppBypassService();
     NativeMethods.Reset();
@@ -50,41 +52,40 @@ static void Require(bool condition, string message)
 
 static void OverlayStaysOnUiThread()
 {
-    var settings = new SettingsService();
-    var overlay = App.FilterOverlay = new FilterOverlayService(settings);
-    overlay.ApplySettings(immediate: true);
+    var settings = App.Settings;
+    var overlay = App.FilterOverlay = new FilterOverlayService(App.UiDispatcher);
+    App.ApplyFilters(immediate: true);
     NativeMethods.WindowRendered.Reset();
     settings.Data.FilterStrength = 0.8;
-    overlay.ApplySettings();
+    App.ApplyFilters();
     App.UiDispatcher.Tick(TimeSpan.FromMilliseconds(20));
     Require(NativeMethods.WindowRendered.Wait(TimeSpan.FromSeconds(2)), "动画未产生新帧");
     settings.Data.SmoothTransitionEnabled = false;
-    overlay.ApplySettings(immediate: true);
+    App.ApplyFilters(immediate: true);
     Require(NativeMethods.WrongWindowThread is null, "检测到线程池直接渲染 UI 线程创建的覆盖窗口");
 }
 
 static void OverlayDoesNotRestartAfterDispose()
 {
-    var settings = new SettingsService();
-    settings.Data.SmoothTransitionEnabled = false;
-    var overlay = App.FilterOverlay = new FilterOverlayService(settings);
-    overlay.ApplySettings();
+    App.Settings.Data.SmoothTransitionEnabled = false;
+    var overlay = App.FilterOverlay = new FilterOverlayService(App.UiDispatcher);
+    App.ApplyFilters();
     overlay.Dispose();
     int writes = NativeMethods.WindowWrites;
-    overlay.ApplySettings();
+    App.ApplyFilters();
     overlay.Reinitialize();
-    Require(NativeMethods.WindowWrites == writes, "销毁后的 ApplySettings/Reinitialize 仍创建或更新覆盖窗口");
+    Require(NativeMethods.WindowWrites == writes, "销毁后的 ApplyPlan/Reinitialize 仍创建或更新覆盖窗口");
 }
 
 static void DayNightRefreshesGamma()
 {
-    var settings = new SettingsService();
+    var settings = App.Settings;
     settings.Data.FilterMode = FilterMode.GammaRamp;
     settings.Data.SmoothTransitionEnabled = false;
     settings.Data.AutoDayNight = true;
     settings.Data.DayColorTemperature = settings.Data.NightColorTemperature = 6500;
-    App.FilterOverlay = new FilterOverlayService(settings);
-    App.GammaRamp = new GammaRampService(settings);
+    App.FilterOverlay = new FilterOverlayService(App.UiDispatcher);
+    App.GammaRamp = new GammaRampService();
     App.ApplyFilters();
     ushort before = NativeMethods.Gamma[767];
     // 两端设置相同值，让测试不受运行时的时刻影响。
@@ -95,11 +96,11 @@ static void DayNightRefreshesGamma()
 
 static void GammaDisableWinsAgainstReplay()
 {
-    var settings = new SettingsService();
+    var settings = App.Settings;
     settings.Data.FilterMode = FilterMode.GammaRamp;
     settings.Data.SmoothTransitionEnabled = false;
-    var gamma = App.GammaRamp = new GammaRampService(settings);
-    gamma.ApplySettings();
+    var gamma = App.GammaRamp = new GammaRampService();
+    App.ApplyFilters(immediate: true);
     using var entered = new ManualResetEventSlim();
     using var release = new ManualResetEventSlim();
     int blockNextWrite = 1;
@@ -122,38 +123,43 @@ static void GammaDisableWinsAgainstReplay()
 
 static void GammaDoesNotRestartAfterDispose()
 {
-    var settings = new SettingsService();
-    settings.Data.FilterMode = FilterMode.GammaRamp;
-    settings.Data.SmoothTransitionEnabled = false;
-    var gamma = App.GammaRamp = new GammaRampService(settings);
-    gamma.ApplySettings();
+    App.Settings.Data.FilterMode = FilterMode.GammaRamp;
+    App.Settings.Data.SmoothTransitionEnabled = false;
+    var gamma = App.GammaRamp = new GammaRampService();
+    App.ApplyFilters(immediate: true);
     gamma.Dispose();
     int writes = NativeMethods.GammaWrites;
-    gamma.ApplySettings();
+    App.ApplyFilters(immediate: true);
     gamma.Reinitialize();
     Require(!gamma.IsActive && NativeMethods.GammaWrites == writes, "销毁后的刷新再次激活了 Gamma");
 }
 
 static void HardwareBrightnessRespectsFullscreen()
 {
-    var settings = new SettingsService();
-    using var ddc = new DdcCiService(settings);
-    ddc.TrySetHardwareBrightness(0.4);
+    var settings = App.Settings;
+    settings.Data.BrightnessEnabled = true;
+    settings.Data.Brightness = 0.4;
+    settings.Data.DdcCiBrightnessEnabled = true;
+    using var ddc = App.DdcCi = new DdcCiService();
+    App.ApplyFilters();
     Require(NativeMethods.Brightness == 40, "没有应用硬件亮度");
     App.FullscreenPause.IsFullscreenActive = true;
-    ddc.TrySetHardwareBrightness(0.4);
+    App.ApplyFilters();
     Require(NativeMethods.Brightness == 70 && ddc.HardwareDimmedRects.Count == 0, "全屏暂停时没有恢复用户原始背光");
     App.FullscreenPause.IsFullscreenActive = false;
-    ddc.TrySetHardwareBrightness(0.4);
+    App.ApplyFilters();
     Require(NativeMethods.Brightness == 40 && ddc.HardwareDimmedRects.Count == 1, "离开全屏后没有恢复硬件调暗");
 }
 
 static void HardwareBrightnessWithoutFullscreenPause()
 {
-    var settings = new SettingsService();
+    var settings = App.Settings;
     settings.Data.PauseOnFullscreen = false;
+    settings.Data.BrightnessEnabled = true;
+    settings.Data.Brightness = 0.4;
+    settings.Data.DdcCiBrightnessEnabled = true;
     App.FullscreenPause.IsFullscreenActive = true;
-    using var ddc = new DdcCiService(settings);
-    ddc.TrySetHardwareBrightness(0.4);
+    using var ddc = App.DdcCi = new DdcCiService();
+    App.ApplyFilters();
     Require(NativeMethods.Brightness == 40, "禁用全屏暂停后仍阻止硬件调暗");
 }

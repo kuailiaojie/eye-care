@@ -9,6 +9,8 @@
     <!-- 直接编译生产服务，仅替换 Win32、UI 调度器等外部边界，不修改实际屏幕。 -->
     <Compile Include="../../EyeCare/Models/AppSettings.cs" Link="AppSettings.cs" />
     <Compile Include="../../EyeCare/Services/DayNightSchedule.cs" Link="DayNightSchedule.cs" />
+    <Compile Include="../../EyeCare/Services/FilterPlan.cs" Link="FilterPlan.cs" />
+    <Compile Include="../../EyeCare/Services/GammaRampCurve.cs" Link="GammaRampCurve.cs" />
     <Compile Include="../../EyeCare/Services/DdcCiService.cs" Link="DdcCiService.cs" />
     <Compile Include="../../EyeCare/Services/FilterOverlayService.cs" Link="FilterOverlayService.cs" />
     <Compile Include="../../EyeCare/Services/GammaRampService.cs" Link="GammaRampService.cs" />
