@@ -1,5 +1,6 @@
 using System;
 using EyeCare.Models;
+using EyeCare.Services;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
@@ -31,14 +32,14 @@ public sealed partial class OverviewPage : Page
         UpdateCurrentStatus();
         UpdateProfileSelection();
         UpdateHealthStats();
-        App.BreakReminder.WorkTick += OnWorkTick;
+        App.BreakReminder.StatusChanged += OnBreakStatusChanged;
         App.Settings.SettingsChanged += OnSettingsChanged;
         App.Stats.StatsUpdated += OnStatsUpdated;
     }
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
     {
-        App.BreakReminder.WorkTick -= OnWorkTick;
+        App.BreakReminder.StatusChanged -= OnBreakStatusChanged;
         App.Settings.SettingsChanged -= OnSettingsChanged;
         App.Stats.StatsUpdated -= OnStatsUpdated;
     }
@@ -63,11 +64,19 @@ public sealed partial class OverviewPage : Page
         });
     }
 
-    private void UpdateCurrentStatus()
+    private void UpdateCurrentStatus() => RenderBreakStatus(App.BreakReminder.GetStatusSnapshot());
+
+    private void RenderBreakStatus(BreakStatusSnapshot status)
     {
-        var (status, pct) = App.BreakReminder.GetCurrentStatus();
-        WorkProgress.Value = pct;
-        WorkStatusText.Text = status;
+        WorkProgress.Value = status.ProgressPercent;
+        WorkStatusText.Text = status.State switch
+        {
+            BreakRunState.Disabled => "休息提醒已关闭",
+            BreakRunState.OnBreak => $"正在休息中 (剩余 {status.RemainingBreakSeconds} 秒)",
+            BreakRunState.PausedFullscreen => "全屏程序运行中 (已暂停计时)",
+            BreakRunState.PausedAway => "离开电脑中 (已智能暂停)",
+            _ => $"已工作 {status.ElapsedWorkSeconds / 60} 分 {status.ElapsedWorkSeconds % 60} 秒 / 目标 {status.WorkIntervalSeconds / 60} 分钟"
+        };
     }
 
     private void SwitchProfile(SceneProfile profile)
@@ -102,14 +111,9 @@ public sealed partial class OverviewPage : Page
     private void ProfileSleep_Click(object sender, RoutedEventArgs e) => SwitchProfile(SceneProfile.Sleep);
     private void ProfileOriginal_Click(object sender, RoutedEventArgs e) => SwitchProfile(SceneProfile.Original);
 
-    private void OnWorkTick(int elapsedSeconds, int totalSeconds)
+    private void OnBreakStatusChanged(BreakStatusSnapshot status)
     {
-        DispatcherQueue.TryEnqueue(() =>
-        {
-            int pct = totalSeconds > 0 ? (int)(elapsedSeconds * 100.0 / totalSeconds) : 0;
-            WorkProgress.Value = Math.Clamp(pct, 0, 100);
-            WorkStatusText.Text = $"已工作 {elapsedSeconds / 60} 分 {elapsedSeconds % 60} 秒 / 目标 {totalSeconds / 60} 分钟";
-        });
+        DispatcherQueue.TryEnqueue(() => RenderBreakStatus(status));
     }
 
     private void BlueLightToggle_Toggled(object sender, RoutedEventArgs e)
@@ -123,9 +127,7 @@ public sealed partial class OverviewPage : Page
     private void BrightnessToggle_Toggled(object sender, RoutedEventArgs e)
     {
         if (_loading) return;
-        if (BrightnessToggle.IsOn && App.Settings.Data.Brightness >= 0.999)
-            App.Settings.Data.Brightness = 0.85;
-        App.Settings.Data.BrightnessEnabled = BrightnessToggle.IsOn;
+        App.Settings.Data.SetBrightnessEnabled(BrightnessToggle.IsOn);
         App.Settings.Save();
         App.ApplyFilters();
     }

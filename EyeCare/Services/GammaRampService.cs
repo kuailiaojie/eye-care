@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Threading;
-using EyeCare.Models;
 using NativeMethods = EyeCare.Native.NativeMethods;
 
 namespace EyeCare.Services;
@@ -20,7 +19,6 @@ namespace EyeCare.Services;
 /// </summary>
 public class GammaRampService : IDisposable
 {
-    private readonly SettingsService _settings;
     private readonly List<DisplayRamp> _displays = new();
     private Timer? _reapplyTimer;
     private bool _active;
@@ -48,32 +46,19 @@ public class GammaRampService : IDisposable
         public ushort[] Original = new ushort[256 * 3];
     }
 
-    public GammaRampService(SettingsService settings)
-    {
-        _settings = settings;
-    }
+    public GammaRampService() { }
 
-    /// <summary>按当前设置应用（或关闭）Gamma 校正（支持平滑渐变与白名单避让）。</summary>
-    public void ApplySettings(bool immediate = false)
+    /// <summary>应用组合根计算的 Gamma 计划，保留 Ramp 生命周期与平滑过渡所有权。</summary>
+    public void ApplyPlan(FilterPlan plan, bool immediate = false)
     {
         lock (_rampLock)
         {
             if (_disposed) return;
-            var s = _settings.Data;
-            bool fullscreenPaused = s.PauseOnFullscreen && App.FullscreenPause.IsFullscreenActive;
-            bool bypassActive = s.AppBypassEnabled && App.AppBypass != null && App.AppBypass.IsBypassActive;
-            bool shouldBeActive = s.BlueLightEnabled && s.FilterMode == FilterMode.GammaRamp && !fullscreenPaused && !bypassActive;
 
-            double targetR = 1.0, targetG = 1.0, targetB = 1.0;
-            if (shouldBeActive)
-            {
-                int kelvin = DayNightSchedule.GetEffectiveColorTemperature(s);
-                GetTemperatureMultipliers(kelvin, ref targetR, ref targetG, ref targetB);
-                double strength = Math.Clamp(s.FilterStrength, 0.0, 1.0);
-                targetR = 1.0 - (1.0 - targetR) * strength;
-                targetG = 1.0 - (1.0 - targetG) * strength;
-                targetB = 1.0 - (1.0 - targetB) * strength;
-            }
+            bool shouldBeActive = plan.GammaEnabled;
+            double targetR = plan.GammaRed;
+            double targetG = plan.GammaGreen;
+            double targetB = plan.GammaBlue;
 
             if (shouldBeActive && !_active)
             {
@@ -95,7 +80,7 @@ public class GammaRampService : IDisposable
             _targetG = targetG;
             _targetB = targetB;
 
-            if (immediate || !s.SmoothTransitionEnabled || !_active)
+            if (immediate || !plan.SmoothTransition || !_active)
             {
                 _currentR = targetR;
                 _currentG = targetG;
@@ -212,7 +197,7 @@ public class GammaRampService : IDisposable
                         // 防御上次异常崩溃残留暖色：若 B 通道最大值严重低于 R 通道（<75%），说明读取到的是已被染黄的 Ramp
                         if (original[255] > 0 && original[512 + 255] < original[255] * 0.75)
                         {
-                            original = GenerateLinearRamp();
+                            original = GammaRampCurve.CreateLinear();
                         }
                         _displays.Add(new DisplayRamp { DeviceName = dd.DeviceName, Original = original });
                     }
@@ -241,7 +226,7 @@ public class GammaRampService : IDisposable
             foreach (var display in _displays)
             {
                 // 基于每个显示器自身备份的 ICC/Original 曲线进行乘法缩放，保留用户校色配置
-                ushort[] ramp = BuildRampForDisplay(display.Original, r, g, b);
+                ushort[] ramp = GammaRampCurve.Build(display.Original, r, g, b);
                 var hdc = NativeMethods.CreateDC(null, display.DeviceName, null, IntPtr.Zero);
                 if (hdc == IntPtr.Zero) continue;
                 NativeMethods.SetDeviceGammaRamp(hdc, ramp);
@@ -255,44 +240,6 @@ public class GammaRampService : IDisposable
     }
 
     /// <summary>
-    /// 基于指定显示器的原始 Ramp（或线性回退）乘以 R/G/B 色温衰减倍率。
-    /// 完整保留用户显示器自带的 ICC 色彩校准曲线。
-    /// </summary>
-    internal static ushort[] BuildRampForDisplay(ushort[]? original, double r, double g, double b)
-    {
-        var ramp = new ushort[256 * 3];
-        bool useOriginal = original != null && original.Length == 256 * 3 && original[255] > 0;
-
-        for (int i = 0; i < 256; i++)
-        {
-            double baseR = useOriginal ? original![i] : (i * 257.0);
-            double baseG = useOriginal ? original![256 + i] : (i * 257.0);
-            double baseB = useOriginal ? original![512 + i] : (i * 257.0);
-
-            ramp[i] = (ushort)Math.Clamp((int)Math.Round(baseR * r), 0, 65535);
-            ramp[256 + i] = (ushort)Math.Clamp((int)Math.Round(baseG * g), 0, 65535);
-            ramp[512 + i] = (ushort)Math.Clamp((int)Math.Round(baseB * b), 0, 65535);
-        }
-        return ramp;
-    }
-
-    /// <summary>
-    /// 由色温与强度生成线性 Gamma Ramp（兼容保留）。
-    /// </summary>
-    internal static ushort[] BuildRamp(int kelvin, double strength)
-    {
-        double r = 1.0, g = 1.0, b = 1.0;
-        GetTemperatureMultipliers(kelvin, ref r, ref g, ref b);
-
-        strength = Math.Clamp(strength, 0.0, 1.0);
-        r = 1.0 - (1.0 - r) * strength;
-        g = 1.0 - (1.0 - g) * strength;
-        b = 1.0 - (1.0 - b) * strength;
-
-        return BuildRampForDisplay(null, r, g, b);
-    }
-
-    /// <summary>
     /// 重置所有显示器为标准单调线性 sRGB Ramp（用于解除异常暖色锁死或手动一键急救恢复）。
     /// </summary>
     public void ResetToStandardSRgb()
@@ -302,7 +249,7 @@ public class GammaRampService : IDisposable
             if (_disposed) return;
             try
             {
-                var linear = GenerateLinearRamp();
+                var linear = GammaRampCurve.CreateLinear();
                 uint i = 0;
                 while (true)
                 {
@@ -322,63 +269,14 @@ public class GammaRampService : IDisposable
                     i++;
                 }
 
-                foreach (var d in _displays)
-                {
-                    Array.Copy(linear, d.Original, linear.Length);
-                }
+                foreach (var display in _displays)
+                    Array.Copy(linear, display.Original, linear.Length);
             }
             catch
             {
-                // 忽略
+                // 忽略驱动恢复异常。
             }
         }
-    }
-
-    /// <summary>生成标准单调递增线性 sRGB Ramp。</summary>
-    public static ushort[] GenerateLinearRamp()
-    {
-        var ramp = new ushort[256 * 3];
-        for (int i = 0; i < 256; i++)
-        {
-            ushort val = (ushort)Math.Clamp(i * 257, 0, 65535);
-            ramp[i] = val;
-            ramp[256 + i] = val;
-            ramp[512 + i] = val;
-        }
-        return ramp;
-    }
-
-    /// <summary>
-    /// 色温（开尔文）→ R/G/B 输出倍率（1.0 = 不调整）。
-    /// 色温越低，蓝通道压缩越狠、绿通道轻微压缩，红通道基本不变。
-    /// </summary>
-    private static void GetTemperatureMultipliers(int kelvin, ref double r, ref double g, ref double b)
-    {
-        kelvin = Math.Clamp(kelvin, 1000, 10000);
-
-        // Tanner Helland 黑体近似（f.lux 采用算法）
-        double t = kelvin / 100.0;
-        double red, green, blue;
-
-        if (t <= 66)
-        {
-            red = 255.0;
-            green = 99.4708025861 * Math.Log(t) - 161.1195681661;
-            blue = t <= 19 ? 0.0 : 138.5177312231 * Math.Log(t - 10) - 305.0447927307;
-        }
-        else
-        {
-            red = 329.698727446 * Math.Pow(t - 60, -0.1332047592);
-            green = 288.1221695283 * Math.Pow(t - 60, -0.0755148492);
-            blue = 255.0;
-        }
-
-        // 以 6500K（自然白）为基准归一化 → 倍率
-        // 6500K 时 (255, ~255, ~255)，倍率 ≈ 1.0
-        double baseRed = 255.0, baseGreen = 255.0, baseBlue = 255.0;
-        r = Math.Clamp(red / baseRed, 0.05, 1.0);
-        g = Math.Clamp(green / baseGreen, 0.05, 1.0);
-        b = Math.Clamp(blue / baseBlue, 0.05, 1.0);
     }
 
     private void RestoreOriginals()

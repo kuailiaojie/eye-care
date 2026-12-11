@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <!-- 直接测试生产源码，不加载 WinUI，不复制领域算法，不引入第三方测试包。 -->
+  <ItemGroup>
+    <Compile Include="../../EyeCare/Models/AppSettings.cs" Link="Production/AppSettings.cs" />
+    <Compile Include="../../EyeCare/Services/DayNightSchedule.cs" Link="Production/DayNightSchedule.cs" />
+    <Compile Include="../../EyeCare/Services/FilterPlan.cs" Link="Production/FilterPlan.cs" />
+    <Compile Include="../../EyeCare/Services/GammaRampCurve.cs" Link="Production/GammaRampCurve.cs" />
+    <Compile Include="../../EyeCare/Services/BreakStatusSnapshot.cs" Link="Production/BreakStatusSnapshot.cs" />
+    <Compile Include="../../EyeCare/Services/BreakReminderService.cs" Link="Production/BreakReminderService.cs" />
+    <Compile Include="../../EyeCare/Services/SettingsService.cs" Link="Production/SettingsService.cs" />
+  </ItemGroup>
+</Project>

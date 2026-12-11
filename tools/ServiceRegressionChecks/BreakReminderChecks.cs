@@ -1,4 +1,5 @@
 using System.Reflection;
+using EyeCare;
 using EyeCare.Services;
 
 internal static class BreakReminderChecks
@@ -7,7 +8,7 @@ internal static class BreakReminderChecks
     {
         ("关闭自动提醒后手动休息仍能完成", ManualBreakFinishesWhenRemindersDisabled),
         ("休息过程中关闭自动提醒不会冻结倒计时", DisablingRemindersDoesNotFreezeBreak),
-        ("手动休息状态优先于自动提醒开关展示", ManualBreakReportsActiveStatus),
+        ("关闭提醒状态优先且快照保留手动休息事实", ManualBreakReportsActiveStatus),
         ("连续修改设置不会增加尚未经过的工作秒数", ApplyingSettingsDoesNotAdvanceTime),
         ("应用设置后仍按秒产生工作进度", ApplyingSettingsStartsWorkTimer),
         ("跨休息的零散工作秒数累计为整分钟", ScreenMinutesSurviveBreakAndReset),
@@ -20,6 +21,9 @@ internal static class BreakReminderChecks
         settings.Data.ShortBreakSeconds = 5;
         return settings;
     }
+
+    private static BreakReminderService Create(SettingsService settings)
+        => new(settings, () => App.FullscreenPause.IsFullscreenActive, () => false);
 
     // 手动推进真实生产回调；不等待真实分钟，也不改变用户的空闲状态。
     private static void Tick(BreakReminderService service, int seconds)
@@ -37,7 +41,7 @@ internal static class BreakReminderChecks
     {
         var settings = Settings();
         settings.Data.BreakReminderEnabled = false;
-        using var reminder = new BreakReminderService(settings);
+        using var reminder = Create(settings);
         int completed = 0;
         reminder.BreakCompleted += () => completed++;
         reminder.StartBreakNow();
@@ -48,7 +52,7 @@ internal static class BreakReminderChecks
     private static void DisablingRemindersDoesNotFreezeBreak()
     {
         var settings = Settings();
-        using var reminder = new BreakReminderService(settings);
+        using var reminder = Create(settings);
         reminder.StartBreakNow();
         Tick(reminder, 2);
         settings.Data.BreakReminderEnabled = false;
@@ -60,15 +64,16 @@ internal static class BreakReminderChecks
     {
         var settings = Settings();
         settings.Data.BreakReminderEnabled = false;
-        using var reminder = new BreakReminderService(settings);
+        using var reminder = Create(settings);
         reminder.StartBreakNow();
-        Require(reminder.GetCurrentStatus().progressPercent == 100, "手动休息被显示为提醒关闭状态");
+        Require(reminder.GetStatusSnapshot().ProgressPercent == 0 && reminder.GetStatusSnapshot().IsOnBreak,
+            "关闭提醒时快照未保留手动休息事实或关闭状态");
     }
 
     private static void ApplyingSettingsDoesNotAdvanceTime()
     {
         var settings = Settings();
-        using var reminder = new BreakReminderService(settings);
+        using var reminder = Create(settings);
         using var ticked = new ManualResetEventSlim();
         reminder.WorkTick += (_, _) => ticked.Set();
         for (int i = 0; i < 10; i++) reminder.ApplySettings();
@@ -79,7 +84,7 @@ internal static class BreakReminderChecks
     private static void ApplyingSettingsStartsWorkTimer()
     {
         var settings = Settings();
-        using var reminder = new BreakReminderService(settings);
+        using var reminder = Create(settings);
         using var ticked = new ManualResetEventSlim();
         reminder.WorkTick += (_, _) => ticked.Set();
         reminder.ApplySettings();
@@ -90,7 +95,7 @@ internal static class BreakReminderChecks
     private static void ScreenMinutesSurviveBreakAndReset()
     {
         var settings = Settings();
-        using var reminder = new BreakReminderService(settings);
+        using var reminder = Create(settings);
         int minutes = 0;
         reminder.MinuteWorked += () => minutes++;
         Tick(reminder, 45);

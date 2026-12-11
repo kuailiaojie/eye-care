@@ -1,4 +1,5 @@
 using EyeCare.Models;
+using EyeCare.Native;
 using EyeCare.Services;
 using System.Runtime.InteropServices;
 
@@ -61,18 +62,50 @@ namespace EyeCare
 {
     internal static class App
     {
+        private static Microsoft.UI.Dispatching.DispatcherQueueTimer? _filterRefreshTimer;
         public static Microsoft.UI.Dispatching.DispatcherQueue UiDispatcher { get; set; } = new();
+        public static SettingsService Settings { get; set; } = new();
         public static FullscreenPauseService FullscreenPause { get; set; } = new();
         public static AppBypassService AppBypass { get; set; } = new();
         public static DdcCiService? DdcCi { get; set; }
         public static FilterOverlayService? FilterOverlay { get; set; }
         public static GammaRampService? GammaRamp { get; set; }
         public static bool IsExiting { get; set; }
-        public static void ApplyFilters()
+
+        public static void ApplyFilters(bool immediate = false)
         {
-            FilterOverlay?.ApplySettings();
-            GammaRamp?.ApplySettings();
+            if (IsExiting) return;
+            var settings = Settings.Data;
+            if (settings.AutoDayNight)
+            {
+                if (_filterRefreshTimer is null)
+                {
+                    _filterRefreshTimer = UiDispatcher.CreateTimer();
+                    _filterRefreshTimer.Interval = TimeSpan.FromMinutes(1);
+                    _filterRefreshTimer.Tick += (_, _) => ApplyFilters();
+                    _filterRefreshTimer.Start();
+                }
+            }
+            else
+            {
+                _filterRefreshTimer?.Stop();
+                _filterRefreshTimer = null;
+            }
+
+            var plan = FilterPlan.Create(settings, FullscreenPause.IsFullscreenActive, AppBypass.IsBypassActive);
+            if (plan.UseHardwareBrightness)
+                DdcCi?.TrySetHardwareBrightness(plan.HardwareBrightness);
+            else
+                DdcCi?.RestoreHardwareBrightness();
+
+            var hardwareDimmedRects = plan.UseHardwareBrightness && DdcCi is not null
+                ? DdcCi.HardwareDimmedRects
+                : Array.Empty<NativeMethods.RECT>();
+            FilterOverlay?.ApplyPlan(plan, hardwareDimmedRects, immediate);
+            GammaRamp?.ApplyPlan(plan, immediate);
         }
+
+        public static void ResetFilterTimer() => _filterRefreshTimer = null;
     }
 }
 
@@ -102,7 +135,7 @@ namespace EyeCare.Native
         public static uint Brightness = 70;
         public static int BrightnessWrites, GammaWrites, WindowWrites;
         public static int? WrongWindowThread;
-        public static ushort[] Gamma = GammaRampService.GenerateLinearRamp();
+        public static ushort[] Gamma = GammaRampCurve.CreateLinear();
         public static Action? BeforeGammaWrite;
         public static readonly ManualResetEventSlim WindowRendered = new();
         private static readonly Dictionary<IntPtr, int> WindowOwners = new();
@@ -112,7 +145,7 @@ namespace EyeCare.Native
             Brightness = 70;
             BrightnessWrites = GammaWrites = WindowWrites = 0;
             WrongWindowThread = null;
-            Gamma = GammaRampService.GenerateLinearRamp();
+            Gamma = GammaRampCurve.CreateLinear();
             BeforeGammaWrite = null;
             WindowRendered.Reset();
             lock (WindowOwners) WindowOwners.Clear();

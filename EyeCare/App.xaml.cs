@@ -64,6 +64,7 @@ public partial class App : Application
     private static ReadingRulerWindow? _readingRulerWindow;
     private static MicroNudgeWindow? _microNudgeWindow;
     private static System.Threading.Timer? _microNudgeTimer;
+    private static System.Threading.Timer? _filterRefreshTimer;
     private static bool _isExiting;
 
     /// <summary>UI 线程调度器（后台线程需要更新界面时使用）。</summary>
@@ -72,27 +73,50 @@ public partial class App : Application
     /// <summary>是否正在退出（托盘「退出」触发后，其余入口不再响应）。</summary>
     public static bool IsExiting => _isExiting;
 
-    /// <summary>同时刷新覆盖层、Gamma 校正与硬件背光（所有过滤设置变更统一走这里）。</summary>
-    public static void ApplyFilters()
+    /// <summary>一次捕获设置与环境，统一刷新硬件背光、覆盖层和 Gamma。</summary>
+    public static void ApplyFilters(bool applyHardwareBrightness = true)
     {
         if (_isExiting) return;
-        // 先更新硬件背光，覆盖层再据此判断是否还需要叠加软件变暗，避免双重调暗。
-        ApplyHardwareBrightness();
+        var settings = Settings?.Data;
+        if (settings is null) return;
 
-        FilterOverlay?.ApplySettings();
-        GammaRamp?.ApplySettings();
+        ConfigureFilterRefreshTimer(settings.AutoDayNight);
+        var plan = Services.FilterPlan.Create(settings,
+            FullscreenPause?.IsFullscreenActive ?? false,
+            AppBypass?.IsBypassActive ?? false,
+            DateTime.Now);
+
+        // 硬件背光先应用，覆盖层随后读取本次实际成功调暗的显示器，避免双重变暗。
+        if (applyHardwareBrightness)
+        {
+            if (plan.UseHardwareBrightness)
+                DdcCi?.TrySetHardwareBrightness(plan.HardwareBrightness);
+            else
+                DdcCi?.RestoreHardwareBrightness();
+        }
+
+        var hardwareDimmedRects = plan.UseHardwareBrightness && DdcCi is not null
+            ? DdcCi.HardwareDimmedRects
+            : Array.Empty<EyeCare.Native.NativeMethods.RECT>();
+        FilterOverlay?.ApplyPlan(plan, hardwareDimmedRects);
+        GammaRamp?.ApplyPlan(plan);
     }
 
-    /// <summary>按当前设置调节或恢复物理显示器硬件背光。</summary>
-    private static void ApplyHardwareBrightness()
+    private static void ConfigureFilterRefreshTimer(bool enabled)
     {
-        var s = Settings?.Data;
-        if (s is null) return;
+        if (_isExiting || !enabled)
+        {
+            _filterRefreshTimer?.Dispose();
+            _filterRefreshTimer = null;
+            return;
+        }
 
-        if (s.DdcCiBrightnessEnabled && s.BrightnessEnabled)
-            DdcCi?.TrySetHardwareBrightness(s.Brightness);
-        else
-            DdcCi?.RestoreHardwareBrightness();
+        _filterRefreshTimer ??= new System.Threading.Timer(_ =>
+            UiDispatcher?.TryEnqueue(() =>
+            {
+                if (!_isExiting)
+                    ApplyFilters(applyHardwareBrightness: false);
+            }), null, 60000, 60000);
     }
 
     /// <summary>显式设置阅读聚焦标尺窗口状态并同步配置。</summary>
@@ -235,9 +259,7 @@ public partial class App : Application
     private static void ToggleBrightnessFromTray()
     {
         var s = Settings.Data;
-        s.BrightnessEnabled = !s.BrightnessEnabled;
-        if (s.BrightnessEnabled && s.Brightness >= 0.999)
-            s.Brightness = 0.85;
+        s.SetBrightnessEnabled(!s.BrightnessEnabled);
         Settings.Save();
         ApplyFilters();
     }
@@ -290,6 +312,8 @@ public partial class App : Application
         _isExiting = true;
         _microNudgeTimer?.Dispose();
         _microNudgeTimer = null;
+        _filterRefreshTimer?.Dispose();
+        _filterRefreshTimer = null;
         DismissMicroNudge();
         DismissPreBreakToast();
         if (_readingRulerWindow is not null)
@@ -369,22 +393,22 @@ public partial class App : Application
         Settings = new Services.SettingsService();
         Settings.Load();
 
-        FilterOverlay = new Services.FilterOverlayService(Settings);
-        GammaRamp = new Services.GammaRampService(Settings);
-        BreakReminder = new Services.BreakReminderService(Settings);
-        Startup = new Services.StartupService();
+        FilterOverlay = new Services.FilterOverlayService(UiDispatcher);
+        GammaRamp = new Services.GammaRampService();
         FullscreenPause = new Services.FullscreenPauseService();
+        BreakReminder = new Services.BreakReminderService(Settings, () => FullscreenPause.IsFullscreenActive);
+        Startup = new Services.StartupService();
         Stats = new Services.EyeHealthStatsStore();
         AppBypass = new Services.AppBypassService(Settings);
-        DdcCi = new Services.DdcCiService(Settings);
+        DdcCi = new Services.DdcCiService();
         Hotkeys = new Services.GlobalHotkeyService(Settings);
         Trace("services created");
 
         // 全屏状态变化时统一刷新过滤层、Gamma 校正与硬件背光
-        FullscreenPause.StateChanged += () => UiDispatcher.TryEnqueue(ApplyFilters);
+        FullscreenPause.StateChanged += () => UiDispatcher.TryEnqueue(() => ApplyFilters());
 
         // 色彩敏感白名单程序切换时平滑淡出/恢复滤镜
-        AppBypass.StateChanged += () => UiDispatcher.TryEnqueue(ApplyFilters);
+        AppBypass.StateChanged += () => UiDispatcher.TryEnqueue(() => ApplyFilters());
         AppBypass.Start();
 
         // 启动系统全局快捷键监听
@@ -434,6 +458,7 @@ public partial class App : Application
         {
             FilterOverlay.Reinitialize();
             GammaRamp.Reinitialize();
+            ApplyFilters();
             Widget?.Update();
         });
 

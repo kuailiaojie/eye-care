@@ -42,6 +42,22 @@ def main() -> None:
     # A newly enabled brightness filter must have a visible non-100% default.
     require(settings_cs, "Brightness { get; set; } = 0.85", "brightness default")
 
+    # 显式开关统一调用模型行为；JSON 加载和快捷键调节保留独立语义。
+    for file, handler in (
+        (EYE / "App.xaml.cs", "ToggleBrightnessFromTray"),
+        (EYE / "Pages" / "OverviewPage.xaml.cs", "BrightnessToggle_Toggled"),
+        (EYE / "Pages" / "FilterPage.xaml.cs", "BrightnessSwitch_Toggled"),
+    ):
+        source = file.read_text(encoding="utf-8")
+        start = source.index(f"void {handler}(")
+        end = source.find("\n    private ", start + 1)
+        body = source[start:] if end < 0 else source[start:end]
+        require(body, ".SetBrightnessEnabled(", handler)
+        for duplicate in ("BrightnessEnabled =", "0.999", "0.85"):
+            if duplicate in body:
+                raise AssertionError(f"{handler}: duplicated brightness toggle policy {duplicate!r}")
+    require(filter_cs, "App.Settings.Data.SetBrightnessEnabled(BrightnessSwitch.IsOn);\n        SyncUiFromSettings();", "brightness UI sync")
+
     # All pages must center their bounded content rather than pinning it left.
     for page in ("OverviewPage", "FilterPage", "BreakPage", "SettingsPage"):
         xaml = (EYE / "Pages" / f"{page}.xaml").read_text(encoding="utf-8")

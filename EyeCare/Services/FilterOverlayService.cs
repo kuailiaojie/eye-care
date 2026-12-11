@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using Microsoft.UI.Dispatching;
-using EyeCare.Models;
 using NativeMethods = EyeCare.Native.NativeMethods;
 
 namespace EyeCare.Services;
@@ -22,9 +21,8 @@ public class FilterOverlayService
     // 蓝光琥珀色基调（COLORREF = 0x00BBGGRR，固定色相，通过 alpha 控制强度）
     private const uint AmberColor = 0x000082FF; // R=255, G=130, B=0
 
-    private readonly SettingsService _settings;
     private readonly List<MonitorOverlay> _overlays = new();
-    private DispatcherQueueTimer? _dayNightTimer;
+    private readonly DispatcherQueue _uiDispatcher;
     private bool _initialized;
     private bool _disposed;
 
@@ -46,9 +44,9 @@ public class FilterOverlayService
     // 保持委托引用防止被 GC 回收
     private static readonly NativeMethods.WndProc _wndProc = WndProc;
 
-    public FilterOverlayService(SettingsService settings)
+    public FilterOverlayService(DispatcherQueue uiDispatcher)
     {
-        _settings = settings;
+        _uiDispatcher = uiDispatcher;
     }
 
     /// <summary>确保窗口类已注册并创建所有覆盖窗口。</summary>
@@ -76,7 +74,6 @@ public class FilterOverlayService
         _overlays.Clear();
 
         NativeMethods.EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero, EnumProc, IntPtr.Zero);
-        ApplySettings();
     }
 
     private static IntPtr WndProc(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam)
@@ -147,70 +144,20 @@ public class FilterOverlayService
         // 画笔由窗口类持有，应用进程结束后自动释放。
     }
 
-    /// <summary>根据当前设置刷新所有覆盖窗口的颜色 / 透明度（支持平滑渐变与白名单避让）。</summary>
-    public void ApplySettings(bool immediate = false)
+    /// <summary>应用组合根计算的计划，保留窗口、动画与硬件遮罩协调所有权。</summary>
+    internal void ApplyPlan(FilterPlan plan, IReadOnlyList<NativeMethods.RECT> hardwareDimmedRects, bool immediate = false)
     {
         if (_disposed) return;
         EnsureInitialized();
 
-        var s = _settings.Data;
-
-        // 自动昼夜模式下每分钟刷新一次，让色温随日落平滑过渡
-        if (s.AutoDayNight)
-        {
-            if (_dayNightTimer is null)
-            {
-                _dayNightTimer = App.UiDispatcher.CreateTimer();
-                _dayNightTimer.Interval = TimeSpan.FromMinutes(1);
-                // 昼夜刷新也必须走统一入口，Gamma 模式才能同步更新有效色温。
-                _dayNightTimer.Tick += (_, _) =>
-                {
-                    if (!_disposed) App.ApplyFilters();
-                };
-                _dayNightTimer.Start();
-            }
-        }
-        else
-        {
-            _dayNightTimer?.Stop();
-            _dayNightTimer = null;
-        }
-
-        // 全屏程序（游戏/视频）期间暂停所有覆盖层，避免干扰
-        bool pausedByFullscreen = s.PauseOnFullscreen && App.FullscreenPause.IsFullscreenActive;
-
-        // 色彩敏感软件白名单避让：设计、调色或影音全屏激活时避让
-        bool bypassActive = s.AppBypassEnabled && App.AppBypass != null && App.AppBypass.IsBypassActive;
-
-        // 蓝光 alpha：叠加层模式下按「有效色温 × 强度」计算；
-        // Gamma 校正模式下蓝光由系统级 Ramp 负责，叠加层不再叠加（避免双重过滤）。
-        int targetBlueAlpha = 0;
-        if (s.BlueLightEnabled && !pausedByFullscreen && !bypassActive && s.FilterMode == FilterMode.Overlay)
-        {
-            int effectiveTemp = DayNightSchedule.GetEffectiveColorTemperature(s);
-            double tempFactor = ColorTemperatureFactor(effectiveTemp);
-            targetBlueAlpha = (int)Math.Clamp(tempFactor * s.FilterStrength * 255.0, 0, 255);
-        }
-
-        // 亮度 alpha：亮度越低遮挡越强
-        int targetDimAlpha = 0;
-        if (s.BrightnessEnabled && !pausedByFullscreen)
-        {
-            targetDimAlpha = (int)Math.Clamp((1.0 - s.Brightness) * 255.0, 0, 255);
-        }
-
-        // 已由 DDC/CI 硬件调暗的显示器不再叠加软件遮罩，避免双重变暗。
-        var hardwareDimmed = new List<NativeMethods.RECT>();
-        if (s.DdcCiBrightnessEnabled && App.DdcCi is not null)
-        {
-            hardwareDimmed.AddRange(App.DdcCi.HardwareDimmedRects);
-        }
-
+        int targetBlueAlpha = plan.OverlayBlueAlpha;
+        int targetDimAlpha = plan.OverlayDimAlpha;
         _targetBlueAlpha = targetBlueAlpha;
         _targetDimAlpha = targetDimAlpha;
-        _hardwareDimmedRects = hardwareDimmed;
+        _hardwareDimmedRects = new List<NativeMethods.RECT>(hardwareDimmedRects);
 
-        if (immediate || !s.SmoothTransitionEnabled)
+        // 原生覆盖窗口和动画回调均在 UI 线程操作，避免跨线程调用 Win32 窗口 API。
+        if (immediate || !plan.SmoothTransition)
         {
             _currentBlueAlpha = targetBlueAlpha;
             _currentDimAlpha = targetDimAlpha;
@@ -219,11 +166,9 @@ public class FilterOverlayService
         }
         else
         {
-            // 窗口动画与创建、重建、销毁都在同一 UI 线程，避免跨线程 ShowWindow
-            // 等待 UI 消息时与锁互相阻塞，也避免枚举正在被修改的覆盖层列表。
             if (_transitionTimer is null)
             {
-                _transitionTimer = App.UiDispatcher.CreateTimer();
+                _transitionTimer = _uiDispatcher.CreateTimer();
                 _transitionTimer.Interval = TimeSpan.FromMilliseconds(20);
                 _transitionTimer.Tick += (_, _) => OnTransitionTick();
             }
@@ -285,19 +230,6 @@ public class FilterOverlayService
         return false;
     }
 
-    /// <summary>
-    /// 色温（开尔文）→ 蓝光强度系数。
-    /// 1000K → 1.0（最强暖色），6500K → 0.25，10000K → 0.0。
-    /// </summary>
-    private static double ColorTemperatureFactor(int kelvin)
-    {
-        kelvin = Math.Clamp(kelvin, 1000, 10000);
-        // 分段线性：1000→1.0, 6500→0.25, 10000→0.0
-        if (kelvin <= 6500)
-            return 1.0 - (kelvin - 1000.0) / (6500.0 - 1000.0) * 0.75;
-        return 0.25 - (kelvin - 6500.0) / (10000.0 - 6500.0) * 0.25;
-    }
-
     /// <summary>关闭并销毁所有覆盖窗口。</summary>
     public void Dispose()
     {
@@ -305,9 +237,6 @@ public class FilterOverlayService
         _disposed = true;
         _transitionTimer?.Stop();
         _transitionTimer = null;
-        _dayNightTimer?.Stop();
-        _dayNightTimer = null;
-
         foreach (var overlay in _overlays)
         {
             if (overlay.BlueLight != IntPtr.Zero) NativeMethods.DestroyWindow(overlay.BlueLight);

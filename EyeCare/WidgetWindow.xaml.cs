@@ -1,6 +1,7 @@
 using System;
 using System.Runtime.InteropServices;
 using EyeCare.Native;
+using EyeCare.Services;
 using Microsoft.UI;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
@@ -120,14 +121,14 @@ public sealed partial class WidgetWindow : Window
     }
 
     /// <summary>更新小组件显示内容。后台线程调用会安全调度到 UI 线程。</summary>
-    public void Update(int elapsedSeconds, int workIntervalSeconds,
-                       bool onBreak, int remainingBreakSeconds,
-                       bool pausedFullscreen, bool userAway,
-                       bool reminderEnabled, bool blueLightEnabled)
+    public void Update(BreakStatusSnapshot status, bool blueLightEnabled)
     {
         DispatcherQueue.TryEnqueue(() =>
         {
-            if (onBreak)
+            int elapsedSeconds = status.ElapsedWorkSeconds;
+            int remainingBreakSeconds = status.RemainingBreakSeconds;
+            // 关闭提醒只冻结已有休息；小组件仍优先展示这次休息。
+            if (status.IsOnBreak)
             {
                 StatusDot.Fill = StatusCaution;
                 StatusText.Text = "休息中";
@@ -137,7 +138,7 @@ public sealed partial class WidgetWindow : Window
                 WorkProgress.Value = 0;
                 DetailText.Text = "放松一下眼睛 👀";
             }
-            else if (!reminderEnabled)
+            else if (status.State == BreakRunState.Disabled)
             {
                 StatusDot.Fill = StatusMuted;
                 StatusText.Text = "提醒已关闭";
@@ -145,7 +146,7 @@ public sealed partial class WidgetWindow : Window
                 WorkProgress.Value = 0;
                 DetailText.Text = "可在设置中重新开启";
             }
-            else if (pausedFullscreen)
+            else if (status.State == BreakRunState.PausedFullscreen)
             {
                 StatusDot.Fill = StatusMuted;
                 StatusText.Text = "全屏 · 已暂停";
@@ -153,7 +154,7 @@ public sealed partial class WidgetWindow : Window
                 WorkProgress.Value = 0;
                 DetailText.Text = "全屏应用运行时不计时";
             }
-            else if (userAway)
+            else if (status.State == BreakRunState.PausedAway)
             {
                 StatusDot.Fill = StatusMuted;
                 StatusText.Text = "离开 · 已暂停";
@@ -166,11 +167,8 @@ public sealed partial class WidgetWindow : Window
                 StatusDot.Fill = StatusSuccess;
                 StatusText.Text = "工作中";
                 TimeText.Text = $"已工作 {elapsedSeconds / 60} 分 {elapsedSeconds % 60} 秒";
-                int pct = workIntervalSeconds > 0
-                    ? (int)Math.Clamp(elapsedSeconds * 100.0 / workIntervalSeconds, 0, 100)
-                    : 0;
-                WorkProgress.Value = pct;
-                int remainMin = Math.Max(0, (workIntervalSeconds - elapsedSeconds + 59) / 60);
+                WorkProgress.Value = status.ProgressPercent;
+                int remainMin = Math.Max(0, (status.WorkIntervalSeconds - elapsedSeconds + 59) / 60);
                 DetailText.Text = $"距离休息还有约 {remainMin} 分钟";
             }
 

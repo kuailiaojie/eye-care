@@ -16,8 +16,6 @@ public class DdcCiService : IDisposable
     /// <summary>单次显示器枚举中识别一台物理显示器的键（显示器矩形 + 物理序号）。</summary>
     private readonly record struct MonitorKey(int Left, int Top, int Right, int Bottom, int Physical);
 
-    private readonly SettingsService _settings;
-
     /// <summary>
     /// 变暗前各物理显示器自身的原始背光值。恢复时写回原值而不是最大值，
     /// 避免把用户手工设好的显示器亮度强行拉到 100%。
@@ -29,11 +27,6 @@ public class DdcCiService : IDisposable
 
     /// <summary>最近一次成功应用的亮度系数。</summary>
     private double _lastApplied = 1.0;
-
-    public DdcCiService(SettingsService settings)
-    {
-        _settings = settings;
-    }
 
     /// <summary>被硬件背光调暗的显示器矩形（物理像素，虚拟屏幕坐标）。</summary>
     internal IReadOnlyList<RECT> HardwareDimmedRects
@@ -52,14 +45,6 @@ public class DdcCiService : IDisposable
     /// </summary>
     public bool TrySetHardwareBrightness(double brightnessNormalized)
     {
-        if (!_settings.Data.DdcCiBrightnessEnabled ||
-            (_settings.Data.PauseOnFullscreen && App.FullscreenPause.IsFullscreenActive))
-        {
-            // 与软件遮罩保持一致：全屏暂停时恢复原始背光，离开全屏后再重新调暗。
-            RestoreHardwareBrightness();
-            return false;
-        }
-
         brightnessNormalized = Math.Clamp(brightnessNormalized, 0.0, 1.0);
         bool anySuccess = false;
         var dimmedRects = new List<RECT>();
