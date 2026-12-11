@@ -79,9 +79,6 @@ public class TrayIconService : IDisposable
         _thread.Start();
     }
 
-    /// <summary>刷新托盘菜单勾选状态（如蓝光过滤开关）。</summary>
-    public void RefreshMenu() { /* 菜单在每次弹出时读取最新设置，无需缓存 */ }
-
     private void MessageLoop()
     {
         var className = "EyeCareTrayWindow";
@@ -144,17 +141,7 @@ public class TrayIconService : IDisposable
             }
             if (msg == WM_COMMAND)
             {
-                int cmd = (int)((long)wParam & 0xFFFF);
-                switch (cmd)
-                {
-                    case CmdOpen: OpenRequested?.Invoke(); break;
-                    case CmdToggleBlue: ToggleBlueLightRequested?.Invoke(); break;
-                    case CmdToggleBrightness: ToggleBrightnessRequested?.Invoke(); break;
-                    case CmdToggleWidget: ToggleWidgetRequested?.Invoke(); break;
-                    case CmdToggleRuler: ToggleRulerRequested?.Invoke(); break;
-                    case CmdBreakNow: BreakNowRequested?.Invoke(); break;
-                    case CmdExit: ExitRequested?.Invoke(); break;
-                }
+                DispatchCommand((uint)(wParam.ToInt64() & 0xFFFF));
                 return IntPtr.Zero;
             }
             if (msg == WM_CLOSE)
@@ -213,16 +200,7 @@ public class TrayIconService : IDisposable
             PostMessage(hwnd, WM_NULL, IntPtr.Zero, IntPtr.Zero);
             DestroyMenu(menu);
 
-            switch (cmd)
-            {
-                case CmdOpen: OpenRequested?.Invoke(); break;
-                case CmdToggleBlue: ToggleBlueLightRequested?.Invoke(); break;
-                case CmdToggleBrightness: ToggleBrightnessRequested?.Invoke(); break;
-                case CmdToggleWidget: ToggleWidgetRequested?.Invoke(); break;
-                case CmdToggleRuler: ToggleRulerRequested?.Invoke(); break;
-                case CmdBreakNow: BreakNowRequested?.Invoke(); break;
-                case CmdExit: ExitRequested?.Invoke(); break;
-            }
+            DispatchCommand(cmd);
         }
         catch
         {
@@ -231,6 +209,20 @@ public class TrayIconService : IDisposable
         finally
         {
             _menuOpen = false;
+        }
+    }
+
+    private void DispatchCommand(uint cmd)
+    {
+        switch (cmd)
+        {
+            case CmdOpen: OpenRequested?.Invoke(); break;
+            case CmdToggleBlue: ToggleBlueLightRequested?.Invoke(); break;
+            case CmdToggleBrightness: ToggleBrightnessRequested?.Invoke(); break;
+            case CmdToggleWidget: ToggleWidgetRequested?.Invoke(); break;
+            case CmdToggleRuler: ToggleRulerRequested?.Invoke(); break;
+            case CmdBreakNow: BreakNowRequested?.Invoke(); break;
+            case CmdExit: ExitRequested?.Invoke(); break;
         }
     }
 

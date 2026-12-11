@@ -66,7 +66,7 @@ Services 的旧式反向依赖 -> App（过滤器、休息服务、小组件、�
 | 休息 | Tick、概览、小组件分别推导暂停；服务内含 UI 字符串 | 已完成：服务生成有效状态值快照；概览/小组件消费状态；原生全屏/idle 事实以委托注入；保留不同展示契约 |
 | 亮度开关 | App、FilterPage、OverviewPage 各有 0.999 -> 0.85 规则 | 已完成：显式开关统一调用 `AppSettings.SetBrightnessEnabled`；JSON 加载迁移、场景预设与快捷键数值调节保留独立语义 |
 | UI | 两页场景选中样式；主题解析薄包装；BreakPage 不订阅外部设置变化 | 不为一致性创建无意义组件；先处理可验证行为 |
-| 托盘 | 两处命令 switch；无调用方 RefreshMenu 空接口 | 一个命令分派入口；确认调用方后删除空接口 |
+| 托盘 | `WM_COMMAND` 与弹出菜单分别维护命令 switch；RefreshMenu 只有声明 | 已完成：两条入口共用 `TrayIconService.DispatchCommand`；删除无调用方的空方法 |
 | 状态/存储 | 共享可变 AppSettings；统计返回可变内部对象；JSON 非原子写入 | 隔离独立问题，先定义线程与兼容契约，不大爆炸重写 |
 | 生命周期 | 多个 Timer 与 UI 命令交错；部分退出路径吞异常 | 每个资源有明确 owner；不改变商店交付与窗口焦点策略 |
 | 构建 | 有 UI 脚本但 CI 未运行；无领域行为测试 | 无额外包的 .NET 行为测试 + 自动结构边界检查，接入 CI |
