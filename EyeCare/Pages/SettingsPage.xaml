@@ -8,98 +8,274 @@
     NavigationCacheMode="Required">
     <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
         <Grid HorizontalAlignment="Stretch">
-        <StackPanel Padding="32" Spacing="20" MaxWidth="720" HorizontalAlignment="Center">
-            <StackPanel Spacing="4">
-                <TextBlock Text="常规设置" Style="{StaticResource TitleTextBlockStyle}"/>
-                <TextBlock Text="应用行为与关于信息" Style="{StaticResource SubtitleTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-            </StackPanel>
+        <StackPanel Padding="32,28,32,36" Spacing="16" MaxWidth="760" HorizontalAlignment="Center">
 
-            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                    BorderThickness="1" CornerRadius="8" Padding="20">
-                <StackPanel Spacing="16">
-                    <ToggleSwitch x:Name="AutoStartSwitch" Header="开机自启动" Toggled="AutoStartSwitch_Toggled"/>
-                    <ToggleSwitch x:Name="MinimizeTraySwitch" Header="关闭窗口时最小化到系统托盘" Toggled="MinimizeTraySwitch_Toggled"/>
-                    <ToggleSwitch x:Name="DesktopWidgetSwitch" Header="桌面小组件（显示使用时长与状态）"
-                                  OffContent="隐藏小组件" OnContent="托盘运行时在桌面角落显示"
-                                  Toggled="DesktopWidgetSwitch_Toggled"/>
-                    <ToggleSwitch x:Name="WidgetCompactSwitch" Header="小组件紧凑胶囊模式（极简小巧占用更少空间）"
-                                  Toggled="WidgetCompactSwitch_Toggled"/>
+            <!-- 标题区 -->
+            <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Border Style="{StaticResource EyeCareIconBadgeStyle}" Width="40" Height="40" CornerRadius="12">
+                    <FontIcon Glyph="&#xE713;" Style="{StaticResource EyeCareIconGlyphStyle}" FontSize="18"/>
+                </Border>
+                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                    <TextBlock Text="常规设置" Style="{StaticResource EyeCarePageTitleStyle}"/>
+                    <TextBlock Text="应用行为与关于信息" Style="{StaticResource EyeCarePageSubtitleStyle}"/>
+                </StackPanel>
+            </Grid>
+
+            <!-- 应用行为 -->
+            <Border Style="{StaticResource EyeCareCardStyle}">
+                <StackPanel Spacing="14">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <Border Style="{StaticResource EyeCareIconBadgeStyle}">
+                            <FontIcon Glyph="&#xE713;" Style="{StaticResource EyeCareIconGlyphStyle}"/>
+                        </Border>
+                        <TextBlock Text="应用行为" Style="{StaticResource EyeCareSectionTitleStyle}" VerticalAlignment="Center"/>
+                    </StackPanel>
+
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <TextBlock Text="开机自启动" Style="{StaticResource EyeCareSettingTitleStyle}"/>
+                            <TextBlock Text="登录 Windows 后自动在系统托盘运行护眼助手" Style="{StaticResource EyeCareSettingDescriptionStyle}"/>
+                        </StackPanel>
+                        <ToggleSwitch x:Name="AutoStartSwitch" Grid.Column="1" Toggled="AutoStartSwitch_Toggled"
+                                      OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center"
+                                      AutomationProperties.Name="开机自启动"/>
+                    </Grid>
+                    <Border Style="{StaticResource EyeCareRowDividerStyle}"/>
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <TextBlock Text="关闭窗口时最小化到系统托盘" Style="{StaticResource EyeCareSettingTitleStyle}"/>
+                            <TextBlock Text="保留后台护眼服务，可从托盘菜单彻底退出" Style="{StaticResource EyeCareSettingDescriptionStyle}"/>
+                        </StackPanel>
+                        <ToggleSwitch x:Name="MinimizeTraySwitch" Grid.Column="1" Toggled="MinimizeTraySwitch_Toggled"
+                                      OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center"
+                                      AutomationProperties.Name="关闭窗口时最小化到系统托盘"/>
+                    </Grid>
+                    <Border Style="{StaticResource EyeCareRowDividerStyle}"/>
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <TextBlock Text="桌面小组件" Style="{StaticResource EyeCareSettingTitleStyle}"/>
+                            <TextBlock Text="托盘运行时在桌面角落显示使用时长与状态" Style="{StaticResource EyeCareSettingDescriptionStyle}"/>
+                        </StackPanel>
+                        <ToggleSwitch x:Name="DesktopWidgetSwitch" Grid.Column="1" Toggled="DesktopWidgetSwitch_Toggled"
+                                      OffContent="" OnContent="" MinWidth="0" VerticalAlignment="Center"
+                                      AutomationProperties.Name="桌面小组件"/>
+                    </Grid>
+                    <Grid ColumnSpacing="12" Margin="0,0,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <TextBlock Text="小组件紧凑胶囊模式" Style="{StaticResource EyeCareSettingTitleStyle}"/>
+                            <TextBlock Text="极简小巧，占用更少桌面空间" Style="{StaticResource EyeCareSettingDescriptionStyle}"/>
+                        </StackPanel>
+                        <ToggleSwitch x:Name="WidgetCompactSwitch" Grid.Column="1" Toggled="WidgetCompactSwitch_Toggled"
+                                      OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center"
+                                      AutomationProperties.Name="小组件紧凑胶囊模式"/>
+                    </Grid>
                 </StackPanel>
             </Border>
 
-            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                    BorderThickness="1" CornerRadius="8" Padding="20">
-                <StackPanel Spacing="16">
-                    <TextBlock Text="高级控制与硬件联动" Style="{StaticResource SubtitleTextBlockStyle}" FontWeight="SemiBold"/>
-                    <ToggleSwitch x:Name="SmoothTransitionSwitch" Header="色温与亮度平滑渐变"
-                                  OffContent="瞬间跳变" OnContent="柔和缓动过渡（避免色彩突变刺激人眼）"
-                                  Toggled="SmoothTransitionSwitch_Toggled"/>
-                    <ToggleSwitch x:Name="GlobalHotkeySwitch" Header="系统全局快捷键"
-                                  OffContent="关闭快捷键" OnContent="Alt+End 滤镜 · Alt+PgUp/Dn 亮度 · Alt+B 休息 · Alt+R 标尺"
-                                  Toggled="GlobalHotkeySwitch_Toggled"/>
-                    <ToggleSwitch x:Name="DdcCiSwitch" Header="DDC/CI 物理硬件显示器背光控制"
-                                  OffContent="纯软件遮罩变暗" OnContent="优先调节物理显示器硬件背光（节能、保真，不支持时自动降级）"
-                                  Toggled="DdcCiSwitch_Toggled"/>
+            <!-- 高级控制与硬件联动 -->
+            <Border Style="{StaticResource EyeCareCardStyle}">
+                <StackPanel Spacing="14">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <Border Style="{StaticResource EyeCareIconBadgeStyle}">
+                            <FontIcon Glyph="&#xE7F4;" Style="{StaticResource EyeCareIconGlyphStyle}"/>
+                        </Border>
+                        <TextBlock Text="高级控制与硬件联动" Style="{StaticResource EyeCareSectionTitleStyle}" VerticalAlignment="Center"/>
+                    </StackPanel>
+
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <TextBlock Text="色温与亮度平滑渐变" Style="{StaticResource EyeCareSettingTitleStyle}"/>
+                            <TextBlock Text="柔和缓动过渡，避免色彩突变刺激人眼" Style="{StaticResource EyeCareSettingDescriptionStyle}"/>
+                        </StackPanel>
+                        <ToggleSwitch x:Name="SmoothTransitionSwitch" Grid.Column="1" Toggled="SmoothTransitionSwitch_Toggled"
+                                      OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center"
+                                      AutomationProperties.Name="色温与亮度平滑渐变"/>
+                    </Grid>
+                    <Border Style="{StaticResource EyeCareRowDividerStyle}"/>
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <TextBlock Text="系统全局快捷键" Style="{StaticResource EyeCareSettingTitleStyle}"/>
+                            <TextBlock Text="Alt+End 滤镜 · Alt+PgUp/Dn 亮度 · Alt+B 休息 · Alt+R 标尺"
+                                       Style="{StaticResource EyeCareSettingDescriptionStyle}"/>
+                        </StackPanel>
+                        <ToggleSwitch x:Name="GlobalHotkeySwitch" Grid.Column="1" Toggled="GlobalHotkeySwitch_Toggled"
+                                      OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center"
+                                      AutomationProperties.Name="系统全局快捷键"/>
+                    </Grid>
+                    <Border Style="{StaticResource EyeCareRowDividerStyle}"/>
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <TextBlock Text="DDC/CI 物理硬件显示器背光控制" Style="{StaticResource EyeCareSettingTitleStyle}"/>
+                            <TextBlock Text="优先调节物理显示器硬件背光（节能、保真，不支持时自动降级为软件遮罩）"
+                                       Style="{StaticResource EyeCareSettingDescriptionStyle}"/>
+                        </StackPanel>
+                        <ToggleSwitch x:Name="DdcCiSwitch" Grid.Column="1" Toggled="DdcCiSwitch_Toggled"
+                                      OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center"
+                                      AutomationProperties.Name="DDC/CI 物理硬件显示器背光控制"/>
+                    </Grid>
                 </StackPanel>
             </Border>
 
-            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                    BorderThickness="1" CornerRadius="8" Padding="20">
-                <StackPanel Spacing="16">
-                    <TextBlock Text="专业色彩与智能避让" Style="{StaticResource SubtitleTextBlockStyle}" FontWeight="SemiBold"/>
-                    <ToggleSwitch x:Name="AppBypassSwitch" Header="色彩敏感软件自动避让"
-                                  OffContent="持续开启滤镜" OnContent="检测到设计/调色/绘图或影音前台激活时自动暂停滤镜"
-                                  Toggled="AppBypassSwitch_Toggled"/>
-                    <TextBlock Text="已内置白名单：Photoshop, Lightroom, Illustrator, Premiere, After Effects, Figma, DaVinci Resolve, PotPlayer, VLC, MPV 等。"
-                               FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"/>
+            <!-- 专业色彩与智能避让 -->
+            <Border Style="{StaticResource EyeCareCardStyle}">
+                <StackPanel Spacing="14">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <Border Style="{StaticResource EyeCareIconBadgeStyle}">
+                            <FontIcon Glyph="&#xE790;" Style="{StaticResource EyeCareIconGlyphStyle}"/>
+                        </Border>
+                        <TextBlock Text="专业色彩与智能避让" Style="{StaticResource EyeCareSectionTitleStyle}" VerticalAlignment="Center"/>
+                    </StackPanel>
+
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <TextBlock Text="色彩敏感软件自动避让" Style="{StaticResource EyeCareSettingTitleStyle}"/>
+                            <TextBlock Text="检测到设计/调色/绘图或影音前台激活时自动暂停滤镜" Style="{StaticResource EyeCareSettingDescriptionStyle}"/>
+                        </StackPanel>
+                        <ToggleSwitch x:Name="AppBypassSwitch" Grid.Column="1" Toggled="AppBypassSwitch_Toggled"
+                                      OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center"
+                                      AutomationProperties.Name="色彩敏感软件自动避让"/>
+                    </Grid>
+                    <Border Background="{ThemeResource EyeCareSubtleBackgroundBrush}" CornerRadius="8" Padding="12,10">
+                        <TextBlock Text="已内置白名单：Photoshop, Lightroom, Illustrator, Premiere, After Effects, Figma, DaVinci Resolve, PotPlayer, VLC, MPV 等。"
+                                   FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"/>
+                    </Border>
                 </StackPanel>
             </Border>
 
-            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                    BorderThickness="1" CornerRadius="8" Padding="20">
-                <StackPanel Spacing="16">
-                    <TextBlock Text="护眼辅助小工具" Style="{StaticResource SubtitleTextBlockStyle}" FontWeight="SemiBold"/>
-                    <ToggleSwitch x:Name="ReadingRulerSwitch" Header="阅读聚焦视线标尺 (快捷键 Alt+R)"
-                                  OffContent="关闭标尺" OnContent="跟随光标水平行保持高亮，其余区域变暗沉浸阅读"
-                                  Toggled="ReadingRulerSwitch_Toggled"/>
-                    <ToggleSwitch x:Name="MicroNudgeSwitch" Header="眨眼润眼与坐姿体态定时微提醒"
-                                  OffContent="关闭微提示" OnContent="每 15 分钟在屏幕角落温和浮现 3 秒（防治干眼与颈椎僵硬）"
-                                  Toggled="MicroNudgeSwitch_Toggled"/>
+            <!-- 护眼辅助小工具 -->
+            <Border Style="{StaticResource EyeCareCardStyle}">
+                <StackPanel Spacing="14">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <Border Style="{StaticResource EyeCareIconBadgeStyle}">
+                            <FontIcon Glyph="&#xE7BC;" Style="{StaticResource EyeCareIconGlyphStyle}"/>
+                        </Border>
+                        <TextBlock Text="护眼辅助小工具" Style="{StaticResource EyeCareSectionTitleStyle}" VerticalAlignment="Center"/>
+                    </StackPanel>
+
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <TextBlock Text="阅读聚焦视线标尺（Alt+R）" Style="{StaticResource EyeCareSettingTitleStyle}"/>
+                            <TextBlock Text="跟随光标水平行保持高亮，其余区域变暗沉浸阅读" Style="{StaticResource EyeCareSettingDescriptionStyle}"/>
+                        </StackPanel>
+                        <ToggleSwitch x:Name="ReadingRulerSwitch" Grid.Column="1" Toggled="ReadingRulerSwitch_Toggled"
+                                      OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center"
+                                      AutomationProperties.Name="阅读聚焦视线标尺"/>
+                    </Grid>
+                    <Border Style="{StaticResource EyeCareRowDividerStyle}"/>
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <TextBlock Text="眨眼润眼与坐姿体态定时微提醒" Style="{StaticResource EyeCareSettingTitleStyle}"/>
+                            <TextBlock Text="每 15 分钟在屏幕角落温和浮现 3 秒（防治干眼与颈椎僵硬）" Style="{StaticResource EyeCareSettingDescriptionStyle}"/>
+                        </StackPanel>
+                        <ToggleSwitch x:Name="MicroNudgeSwitch" Grid.Column="1" Toggled="MicroNudgeSwitch_Toggled"
+                                      OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center"
+                                      AutomationProperties.Name="眨眼润眼与坐姿体态定时微提醒"/>
+                    </Grid>
                 </StackPanel>
             </Border>
 
-            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                    BorderThickness="1" CornerRadius="8" Padding="20">
-                <StackPanel Spacing="8">
-                    <TextBlock Text="屏幕与组件急救" Style="{StaticResource SubtitleTextBlockStyle}" FontWeight="SemiBold"/>
+            <!-- 屏幕与组件急救 -->
+            <Border Style="{StaticResource EyeCareCardStyle}">
+                <StackPanel Spacing="12">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <Border Style="{StaticResource EyeCareIconBadgeStyle}">
+                            <FontIcon Glyph="&#xE777;" Style="{StaticResource EyeCareIconGlyphStyle}"/>
+                        </Border>
+                        <TextBlock Text="屏幕与组件急救" Style="{StaticResource EyeCareSectionTitleStyle}" VerticalAlignment="Center"/>
+                    </StackPanel>
                     <TextBlock Text="当遇到多显示器断开、显示器异常发黄或异常退出残留暖色时，可通过下方按钮一键重置。"
                                Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"/>
-                    <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,8,0,0">
-                        <Button x:Name="ResetGammaButton" Content="恢复屏幕默认色彩" Click="ResetGammaButton_Click"/>
-                        <Button x:Name="ResetWidgetButton" Content="重置小组件到右上角" Click="ResetWidgetButton_Click"/>
+                    <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,2,0,0">
+                        <Button x:Name="ResetGammaButton" Style="{StaticResource EyeCareSecondaryButtonStyle}" Click="ResetGammaButton_Click">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon Glyph="&#xE777;" FontSize="14"/>
+                                <TextBlock Text="恢复屏幕默认色彩"/>
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="ResetWidgetButton" Style="{StaticResource EyeCareSecondaryButtonStyle}" Click="ResetWidgetButton_Click">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon Glyph="&#xE7F4;" FontSize="14"/>
+                                <TextBlock Text="重置小组件到右上角"/>
+                            </StackPanel>
+                        </Button>
                     </StackPanel>
-                    <TextBlock x:Name="ResetStatusText" Foreground="{ThemeResource SystemFillColorSuccessBrush}" Visibility="Collapsed"/>
+                    <TextBlock x:Name="ResetStatusText" Foreground="{ThemeResource SystemFillColorSuccessBrush}"
+                               FontWeight="SemiBold" TextWrapping="Wrap" Visibility="Collapsed"/>
                 </StackPanel>
             </Border>
 
-            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                    BorderThickness="1" CornerRadius="8" Padding="20">
-                <StackPanel Spacing="8">
-                    <TextBlock Text="关于" Style="{StaticResource SubtitleTextBlockStyle}" FontWeight="SemiBold"/>
-                    <TextBlock Text="护眼助手 EyeCare"/>
-                    <TextBlock x:Name="VersionText" Text="版本 ..." Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+            <!-- 关于 -->
+            <Border Style="{StaticResource EyeCareCardStyle}">
+                <StackPanel Spacing="12">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <Border Style="{StaticResource EyeCareIconBadgeStyle}">
+                            <FontIcon Glyph="&#xE946;" Style="{StaticResource EyeCareIconGlyphStyle}"/>
+                        </Border>
+                        <TextBlock Text="关于" Style="{StaticResource EyeCareSectionTitleStyle}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <Border Background="{ThemeResource EyeCareSubtleBackgroundBrush}" CornerRadius="10" Padding="14">
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Image Source="ms-appx:///Assets/Square44x44Logo.png"
+                                   Width="44" Height="44" VerticalAlignment="Center"/>
+                            <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                <TextBlock Text="护眼助手 EyeCare" FontWeight="SemiBold"/>
+                                <TextBlock x:Name="VersionText" Text="版本 ..."
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
                     <TextBlock Text="基于 Windows App SDK (WinUI 3) 与 Fluent Design 构建"
-                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                               TextWrapping="Wrap"/>
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"/>
                     <TextBlock Text="功能：蓝光过滤（叠加层 / Gamma 校正）· 亮度调节 · 自动昼夜色温 · 休息提醒（20-20-20 法则）· 智能暂停 · 全屏自动暂停"
-                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                               TextWrapping="Wrap"/>
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"/>
                 </StackPanel>
             </Border>
         </StackPanel>

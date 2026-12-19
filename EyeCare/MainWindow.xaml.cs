@@ -16,6 +16,10 @@ public sealed partial class MainWindow : Window
     {
         InitializeComponent();
 
+        // Win11 上启用 Mica 云母背景；不支持时保留页面主题底色回退。
+        if (Helpers.WindowAppearance.ApplyModernBackdrop(this))
+            RootGrid.Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent);
+
         // 设置窗口初始尺寸与图标
         var appWindow = AppWindow;
         appWindow.Resize(new Windows.Graphics.SizeInt32(980, 680));

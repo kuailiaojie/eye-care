@@ -117,5 +117,6 @@ public sealed partial class MicroNudgeWindow : Window
         }
 
         CardBorder.Opacity = _opacity;
+        NudgeSlide.Y = (1 - _opacity) * 10;
     }
 }

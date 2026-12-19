@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using Microsoft.UI;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Media.Animation;
 using Windows.Graphics;
 using WinRT.Interop;
 using NativeMethods = EyeCare.Native.NativeMethods;
@@ -19,6 +20,46 @@ public sealed partial class PreBreakToastWindow : Window
         InitializeComponent();
         ConfigureWindow();
         StartCountdown();
+        RootGrid.Loaded += (_, _) => PlayEntranceAnimation();
+    }
+
+    private void PlayEntranceAnimation()
+    {
+        try
+        {
+            ToastCard.Opacity = 0;
+            ToastSlide.Y = -8;
+
+            var storyboard = new Storyboard();
+            var fade = new DoubleAnimation
+            {
+                From = 0,
+                To = 1,
+                Duration = TimeSpan.FromMilliseconds(180),
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+            };
+            Storyboard.SetTarget(fade, ToastCard);
+            Storyboard.SetTargetProperty(fade, "Opacity");
+            storyboard.Children.Add(fade);
+
+            var slide = new DoubleAnimation
+            {
+                From = -8,
+                To = 0,
+                Duration = TimeSpan.FromMilliseconds(220),
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+            };
+            Storyboard.SetTarget(slide, ToastSlide);
+            Storyboard.SetTargetProperty(slide, "Y");
+            storyboard.Children.Add(slide);
+
+            storyboard.Begin();
+        }
+        catch
+        {
+            ToastCard.Opacity = 1;
+            ToastSlide.Y = 0;
+        }
     }
 
     private void ConfigureWindow()

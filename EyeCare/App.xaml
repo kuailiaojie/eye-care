@@ -7,6 +7,136 @@
             <ResourceDictionary.MergedDictionaries>
                 <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
             </ResourceDictionary.MergedDictionaries>
+
+            <!-- 统一设计令牌：同一套资源同时适配浅色 / 深色 / 高对比度主题 -->
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="EyeCareCardBackgroundBrush" Color="#CCFFFFFF" />
+                    <SolidColorBrush x:Key="EyeCareCardStrokeBrush" Color="#14000000" />
+                    <SolidColorBrush x:Key="EyeCareSubtleBackgroundBrush" Color="#0A000000" />
+                    <SolidColorBrush x:Key="EyeCareIconBadgeBackgroundBrush" Color="#1F66BE7C" />
+                    <SolidColorBrush x:Key="EyeCareAccentTextBrush" Color="#FF2E6B57" />
+                    <SolidColorBrush x:Key="EyeCareFloatingSurfaceBrush" Color="#F7FFFFFF" />
+                    <SolidColorBrush x:Key="EyeCareFloatingStrokeBrush" Color="#1F000000" />
+                    <SolidColorBrush x:Key="EyeCareDividerBrush" Color="#14000000" />
+                    <LinearGradientBrush x:Key="EyeCareHeroBrush" StartPoint="0,0" EndPoint="1,1">
+                        <GradientStop Color="#FF2E6B57" Offset="0" />
+                        <GradientStop Color="#FF1E4D40" Offset="1" />
+                    </LinearGradientBrush>
+                    <SolidColorBrush x:Key="EyeCareOnHeroTextBrush" Color="#FFFFFFFF" />
+                    <SolidColorBrush x:Key="EyeCareOnHeroSubtleTextBrush" Color="#E0FFFFFF" />
+                    <SolidColorBrush x:Key="EyeCareOnHeroChipBrush" Color="#26FFFFFF" />
+                </ResourceDictionary>
+
+                <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="EyeCareCardBackgroundBrush" Color="#14FFFFFF" />
+                    <SolidColorBrush x:Key="EyeCareCardStrokeBrush" Color="#1FFFFFFF" />
+                    <SolidColorBrush x:Key="EyeCareSubtleBackgroundBrush" Color="#0FFFFFFF" />
+                    <SolidColorBrush x:Key="EyeCareIconBadgeBackgroundBrush" Color="#3D66BE7C" />
+                    <SolidColorBrush x:Key="EyeCareAccentTextBrush" Color="#FF9AD9B1" />
+                    <SolidColorBrush x:Key="EyeCareFloatingSurfaceBrush" Color="#F21F2428" />
+                    <SolidColorBrush x:Key="EyeCareFloatingStrokeBrush" Color="#33FFFFFF" />
+                    <SolidColorBrush x:Key="EyeCareDividerBrush" Color="#1AFFFFFF" />
+                    <LinearGradientBrush x:Key="EyeCareHeroBrush" StartPoint="0,0" EndPoint="1,1">
+                        <GradientStop Color="#FF2E6B57" Offset="0" />
+                        <GradientStop Color="#FF1E4D40" Offset="1" />
+                    </LinearGradientBrush>
+                    <SolidColorBrush x:Key="EyeCareOnHeroTextBrush" Color="#FFFFFFFF" />
+                    <SolidColorBrush x:Key="EyeCareOnHeroSubtleTextBrush" Color="#E0FFFFFF" />
+                    <SolidColorBrush x:Key="EyeCareOnHeroChipBrush" Color="#26FFFFFF" />
+                </ResourceDictionary>
+
+                <ResourceDictionary x:Key="HighContrast">
+                    <SolidColorBrush x:Key="EyeCareCardBackgroundBrush" Color="#FF000000" />
+                    <SolidColorBrush x:Key="EyeCareCardStrokeBrush" Color="#FFFFFFFF" />
+                    <SolidColorBrush x:Key="EyeCareSubtleBackgroundBrush" Color="#FF1A1A1A" />
+                    <SolidColorBrush x:Key="EyeCareIconBadgeBackgroundBrush" Color="#FF000000" />
+                    <SolidColorBrush x:Key="EyeCareAccentTextBrush" Color="#FFFFFFFF" />
+                    <SolidColorBrush x:Key="EyeCareFloatingSurfaceBrush" Color="#FF000000" />
+                    <SolidColorBrush x:Key="EyeCareFloatingStrokeBrush" Color="#FFFFFFFF" />
+                    <SolidColorBrush x:Key="EyeCareDividerBrush" Color="#FFFFFFFF" />
+                    <SolidColorBrush x:Key="EyeCareHeroBrush" Color="#FF000000" />
+                    <SolidColorBrush x:Key="EyeCareOnHeroTextBrush" Color="#FFFFFFFF" />
+                    <SolidColorBrush x:Key="EyeCareOnHeroSubtleTextBrush" Color="#FFFFFFFF" />
+                    <SolidColorBrush x:Key="EyeCareOnHeroChipBrush" Color="#FF1A1A1A" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+
+            <!-- 文字样式 -->
+            <Style x:Key="EyeCarePageTitleStyle" TargetType="TextBlock" BasedOn="{StaticResource TitleTextBlockStyle}">
+                <Setter Property="FontSize" Value="28" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+            </Style>
+            <Style x:Key="EyeCarePageSubtitleStyle" TargetType="TextBlock" BasedOn="{StaticResource BodyTextBlockStyle}">
+                <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+                <Setter Property="TextWrapping" Value="Wrap" />
+            </Style>
+            <Style x:Key="EyeCareSectionTitleStyle" TargetType="TextBlock" BasedOn="{StaticResource BodyStrongTextBlockStyle}">
+                <Setter Property="FontSize" Value="16" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+            </Style>
+            <Style x:Key="EyeCareSettingTitleStyle" TargetType="TextBlock" BasedOn="{StaticResource BodyTextBlockStyle}">
+                <Setter Property="FontWeight" Value="SemiBold" />
+            </Style>
+            <Style x:Key="EyeCareSettingDescriptionStyle" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
+                <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+                <Setter Property="TextWrapping" Value="Wrap" />
+                <Setter Property="Margin" Value="0,2,0,0" />
+            </Style>
+
+            <!-- 卡片与图标容器 -->
+            <Style x:Key="EyeCareCardStyle" TargetType="Border">
+                <Setter Property="Background" Value="{ThemeResource EyeCareCardBackgroundBrush}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource EyeCareCardStrokeBrush}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="CornerRadius" Value="12" />
+                <Setter Property="Padding" Value="20" />
+            </Style>
+            <Style x:Key="EyeCareIconBadgeStyle" TargetType="Border">
+                <Setter Property="Width" Value="34" />
+                <Setter Property="Height" Value="34" />
+                <Setter Property="CornerRadius" Value="10" />
+                <Setter Property="Background" Value="{ThemeResource EyeCareIconBadgeBackgroundBrush}" />
+                <Setter Property="VerticalAlignment" Value="Center" />
+            </Style>
+            <Style x:Key="EyeCareIconGlyphStyle" TargetType="FontIcon">
+                <Setter Property="FontSize" Value="16" />
+                <Setter Property="Foreground" Value="{ThemeResource EyeCareAccentTextBrush}" />
+                <Setter Property="HorizontalAlignment" Value="Center" />
+                <Setter Property="VerticalAlignment" Value="Center" />
+            </Style>
+            <Style x:Key="EyeCareRowDividerStyle" TargetType="Border">
+                <Setter Property="Height" Value="1" />
+                <Setter Property="Background" Value="{ThemeResource EyeCareDividerBrush}" />
+                <Setter Property="HorizontalAlignment" Value="Stretch" />
+            </Style>
+            <Style x:Key="EyeCareStatTileStyle" TargetType="Border">
+                <Setter Property="Background" Value="{ThemeResource EyeCareSubtleBackgroundBrush}" />
+                <Setter Property="CornerRadius" Value="10" />
+                <Setter Property="Padding" Value="14,12" />
+            </Style>
+
+            <!-- 按钮样式 -->
+            <Style x:Key="EyeCareAccentButtonStyle" TargetType="Button" BasedOn="{StaticResource AccentButtonStyle}">
+                <Setter Property="CornerRadius" Value="8" />
+                <Setter Property="Padding" Value="16,8" />
+            </Style>
+            <Style x:Key="EyeCareSecondaryButtonStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+                <Setter Property="CornerRadius" Value="8" />
+                <Setter Property="Padding" Value="14,7" />
+            </Style>
+            <Style x:Key="EyeCarePresetButtonStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+                <Setter Property="Padding" Value="10,12" />
+                <Setter Property="CornerRadius" Value="10" />
+                <Setter Property="HorizontalAlignment" Value="Stretch" />
+                <Setter Property="MinHeight" Value="78" />
+            </Style>
+            <Style x:Key="EyeCarePresetButtonActiveStyle" TargetType="Button" BasedOn="{StaticResource AccentButtonStyle}">
+                <Setter Property="Padding" Value="10,12" />
+                <Setter Property="CornerRadius" Value="10" />
+                <Setter Property="HorizontalAlignment" Value="Stretch" />
+                <Setter Property="MinHeight" Value="78" />
+            </Style>
         </ResourceDictionary>
     </Application.Resources>
 </Application>

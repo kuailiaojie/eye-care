@@ -33,10 +33,10 @@ public sealed class ReadingRulerWindow : IDisposable
     private const int SM_CXVIRTUALSCREEN = 78;
     private const int SM_CYVIRTUALSCREEN = 79;
 
-    // 与旧版 XAML 保持一致的视觉效果：#90000000 遮罩、#7040C8FF 边线
+    // 柔和深色遮罩 + 品牌青色细线：#90000000 遮罩、#B07CE0A8 细线
     private const byte MaskAlpha = 0x90;
-    private const byte LineAlpha = 0x70;
-    private const double LineDip = 1.5;
+    private const byte LineAlpha = 0xB0;
+    private const double LineDip = 2.0;
 
     private static readonly NativeMethods.WndProc _wndProc = WndProc;
     private static bool _classesRegistered;
@@ -224,7 +224,7 @@ public sealed class ReadingRulerWindow : IDisposable
         if (_classesRegistered) return;
 
         RegisterClass(MaskClass, NativeMethods.RGB(0, 0, 0));
-        RegisterClass(LineClass, NativeMethods.RGB(0x40, 0xC8, 0xFF));
+        RegisterClass(LineClass, NativeMethods.RGB(0x7C, 0xE0, 0xA8));
         _classesRegistered = true;
     }
 

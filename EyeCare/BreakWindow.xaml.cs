@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 using Microsoft.UI;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Media.Animation;
 using Windows.Graphics;
 using WinRT.Interop;
 using NativeMethods = EyeCare.Native.NativeMethods;
@@ -101,6 +102,47 @@ public sealed partial class BreakWindow : Window
 
         Activate();
         SetTopmost();
+        PlayEntranceAnimation();
+    }
+
+    private void PlayEntranceAnimation()
+    {
+        try
+        {
+            ContentRoot.Opacity = 0;
+            SlideTransform.Y = 16;
+
+            var storyboard = new Storyboard();
+            var fade = new DoubleAnimation
+            {
+                From = 0,
+                To = 1,
+                Duration = TimeSpan.FromMilliseconds(240),
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+            };
+            Storyboard.SetTarget(fade, ContentRoot);
+            Storyboard.SetTargetProperty(fade, "Opacity");
+            storyboard.Children.Add(fade);
+
+            var slide = new DoubleAnimation
+            {
+                From = 16,
+                To = 0,
+                Duration = TimeSpan.FromMilliseconds(260),
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+            };
+            Storyboard.SetTarget(slide, SlideTransform);
+            Storyboard.SetTargetProperty(slide, "Y");
+            storyboard.Children.Add(slide);
+
+            storyboard.Begin();
+        }
+        catch
+        {
+            // 动效失败时恢复为完全可见，保证休息提醒可用。
+            ContentRoot.Opacity = 1;
+            SlideTransform.Y = 0;
+        }
     }
 
     private void ShowCompanionWindows()

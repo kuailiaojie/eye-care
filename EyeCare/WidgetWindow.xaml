@@ -34,12 +34,16 @@
             </MenuFlyout>
         </Grid.ContextFlyout>
         <Border x:Name="CardBorder"
-                Background="{ThemeResource AcrylicInAppFillColorDefaultBrush}"
-                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                Background="{ThemeResource EyeCareFloatingSurfaceBrush}"
+                BorderBrush="{ThemeResource EyeCareFloatingStrokeBrush}"
                 BorderThickness="1"
-                CornerRadius="8"
+                CornerRadius="16"
                 Padding="16,12">
             <StackPanel Spacing="8">
+                <!-- 品牌色细条 -->
+                <Border Height="3" CornerRadius="2" HorizontalAlignment="Stretch"
+                        Background="{ThemeResource EyeCareHeroBrush}"/>
+
                 <!-- 状态行：状态点 + 状态文字 + 蓝光过滤胶囊 -->
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -55,8 +59,8 @@
                                    Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
                     </StackPanel>
                     <Border Grid.Column="1"
-                            Background="{ThemeResource SubtleFillColorSecondaryBrush}"
-                            CornerRadius="4" Padding="8,2" VerticalAlignment="Center">
+                            Background="{ThemeResource EyeCareSubtleBackgroundBrush}"
+                            CornerRadius="8" Padding="8,2" VerticalAlignment="Center">
                         <TextBlock x:Name="BlueLightText" Text="蓝光过滤 开"
                                    FontSize="10"
                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
@@ -82,25 +86,40 @@
                     <TextBlock x:Name="DetailText" Text="距离休息还有 20 分钟"
                                Style="{StaticResource CaptionTextBlockStyle}"
                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                    <TextBlock Grid.Column="1" Text="🖱 拖动 · 双击打开" FontSize="10"
+                    <TextBlock Grid.Column="1" Text="拖动 · 双击打开" FontSize="10"
                                Opacity="0.6"
                                Foreground="{ThemeResource TextFillColorTertiaryBrush}"
                                VerticalAlignment="Center"/>
                 </Grid>
 
                 <!-- 悬停快捷微操作栏 -->
-                <Grid x:Name="HoverActionGrid" Visibility="Collapsed" Margin="0,2,0,0">
+                <Grid x:Name="HoverActionGrid" Visibility="Collapsed" Margin="0,2,0,0" ColumnSpacing="4">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
-                    <Button Grid.Column="0" Content="⏸ 暂停" FontSize="11" Padding="4,2"
-                            HorizontalAlignment="Stretch" Click="HoverPause_Click"/>
-                    <Button Grid.Column="1" Content="🌙 蓝光" FontSize="11" Padding="4,2" Margin="4,0"
-                            HorizontalAlignment="Stretch" Click="HoverBlueLight_Click"/>
-                    <Button Grid.Column="2" Content="💆 休息" FontSize="11" Padding="4,2"
-                            HorizontalAlignment="Stretch" Click="HoverBreakNow_Click"/>
+                    <Button Grid.Column="0" HorizontalAlignment="Stretch" Padding="4,4" CornerRadius="6"
+                            Click="HoverPause_Click">
+                        <StackPanel Orientation="Horizontal" Spacing="3" HorizontalAlignment="Center">
+                            <FontIcon Glyph="&#xE769;" FontSize="10"/>
+                            <TextBlock Text="暂停" FontSize="10"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Grid.Column="1" HorizontalAlignment="Stretch" Padding="4,4" CornerRadius="6"
+                            Click="HoverBlueLight_Click">
+                        <StackPanel Orientation="Horizontal" Spacing="3" HorizontalAlignment="Center">
+                            <FontIcon Glyph="&#xE706;" FontSize="10"/>
+                            <TextBlock Text="蓝光" FontSize="10"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Grid.Column="2" HorizontalAlignment="Stretch" Padding="4,4" CornerRadius="6"
+                            Click="HoverBreakNow_Click">
+                        <StackPanel Orientation="Horizontal" Spacing="3" HorizontalAlignment="Center">
+                            <FontIcon Glyph="&#xE823;" FontSize="10"/>
+                            <TextBlock Text="休息" FontSize="10"/>
+                        </StackPanel>
+                    </Button>
                 </Grid>
             </StackPanel>
         </Border>
