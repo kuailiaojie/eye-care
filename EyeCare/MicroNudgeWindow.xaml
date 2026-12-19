@@ -9,19 +9,29 @@
 
     <Grid Background="Transparent">
         <Border x:Name="CardBorder"
-                Background="{ThemeResource SystemControlChromeMediumLowAcrylicElementMediumBrush}"
-                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                Background="{ThemeResource EyeCareFloatingSurfaceBrush}"
+                BorderBrush="{ThemeResource EyeCareFloatingStrokeBrush}"
                 BorderThickness="1"
-                CornerRadius="24"
-                Padding="16,10"
+                CornerRadius="20"
+                Padding="12,8"
                 Opacity="0"
                 HorizontalAlignment="Stretch"
                 VerticalAlignment="Stretch">
-            <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
-                <TextBlock x:Name="IconText" Text="💧" FontSize="20" VerticalAlignment="Center"/>
-                <StackPanel VerticalAlignment="Center" Spacing="2">
+            <Border.RenderTransform>
+                <TranslateTransform x:Name="NudgeSlide" Y="10"/>
+            </Border.RenderTransform>
+            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                <Border Width="34" Height="34" CornerRadius="11"
+                        Background="{ThemeResource EyeCareIconBadgeBackgroundBrush}"
+                        VerticalAlignment="Center">
+                    <TextBlock x:Name="IconText" Text="💧" FontSize="18"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <StackPanel VerticalAlignment="Center" Spacing="1">
                     <TextBlock x:Name="TitleText" Text="护眼微提示" FontWeight="SemiBold" FontSize="13"/>
-                    <TextBlock x:Name="MessageText" Text="轻眨双眼，湿润眼球角膜" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                    <TextBlock x:Name="MessageText" Text="轻眨双眼，湿润眼球角膜" FontSize="12"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
                 </StackPanel>
             </StackPanel>
         </Border>

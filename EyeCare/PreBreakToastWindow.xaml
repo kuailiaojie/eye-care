@@ -6,27 +6,39 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d">
     <Grid x:Name="RootGrid" Background="Transparent">
-        <Border Background="{ThemeResource AcrylicInAppFillColorDefaultBrush}"
-                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+        <Border x:Name="ToastCard"
+                Background="{ThemeResource EyeCareFloatingSurfaceBrush}"
+                BorderBrush="{ThemeResource EyeCareFloatingStrokeBrush}"
                 BorderThickness="1"
-                CornerRadius="12"
-                Padding="16"
-                Margin="8">
-            <StackPanel Spacing="12">
-                <Grid>
+                CornerRadius="16"
+                Padding="12"
+                Margin="6">
+            <Border.RenderTransform>
+                <TranslateTransform x:Name="ToastSlide" Y="-8"/>
+            </Border.RenderTransform>
+            <StackPanel Spacing="8">
+                <Grid ColumnSpacing="10">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="0" Text="☕" FontSize="18" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <Border Grid.Column="0" Width="34" Height="34" CornerRadius="10"
+                            Background="{ThemeResource EyeCareIconBadgeBackgroundBrush}"
+                            VerticalAlignment="Center">
+                        <FontIcon Glyph="&#xE823;" FontSize="16"
+                                  Foreground="{ThemeResource EyeCareAccentTextBrush}"
+                                  HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
                         <TextBlock Text="即将进入护眼休息" FontWeight="SemiBold" FontSize="13"/>
                         <TextBlock x:Name="NoticeText" Text="还有 30 秒进入短休息，请保存手头工作"
-                                   FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                                   FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                   TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
                     </StackPanel>
                     <TextBlock Grid.Column="2" x:Name="CountdownText" Text="30s"
-                               FontWeight="Bold" FontSize="13" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                               FontWeight="Bold" FontSize="14"
+                               Foreground="{ThemeResource EyeCareAccentTextBrush}"
                                VerticalAlignment="Center"/>
                 </Grid>
 
@@ -36,9 +48,11 @@
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
                     <Button Grid.Column="0" Content="推迟 5 分钟" HorizontalAlignment="Stretch"
+                            Style="{StaticResource EyeCareSecondaryButtonStyle}"
                             Click="SnoozeButton_Click"/>
-                    <Button Grid.Column="1" Content="立即开始" Style="{StaticResource AccentButtonStyle}"
-                            HorizontalAlignment="Stretch" Click="BreakNowButton_Click"/>
+                    <Button Grid.Column="1" Content="立即开始" HorizontalAlignment="Stretch"
+                            Style="{StaticResource EyeCareAccentButtonStyle}"
+                            Click="BreakNowButton_Click"/>
                 </Grid>
             </StackPanel>
         </Border>

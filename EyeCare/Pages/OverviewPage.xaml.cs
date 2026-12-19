@@ -99,7 +99,7 @@ public sealed partial class OverviewPage : Page
     private static void HighlightButton(Button btn, bool active)
     {
         if (btn == null) return;
-        var style = Helpers.ThemeResources.ResolveStyle(active ? "AccentButtonStyle" : "DefaultButtonStyle");
+        var style = Helpers.ThemeResources.ResolveStyle(active ? "EyeCarePresetButtonActiveStyle" : "EyeCarePresetButtonStyle");
         if (style is not null) btn.Style = style;
     }
 
@@ -172,7 +172,7 @@ public sealed partial class OverviewPage : Page
 
         var secTextBrush = ResolveThemeBrush("TextFillColorSecondaryBrush", 0x9E, 0x9E, 0x9E);
         var priTextBrush = ResolveThemeBrush("TextFillColorPrimaryBrush", 0xFF, 0xFF, 0xFF);
-        var accentBrush = ResolveThemeBrush("AccentFillColorDefaultBrush", 0x00, 0x78, 0xD4);
+        var accentBrush = ResolveThemeBrush("EyeCareAccentTextBrush", 0x2E, 0x6B, 0x57);
         var layerBrush = ResolveThemeBrush("LayerFillColorDefaultBrush", 0x44, 0x44, 0x44);
 
         for (int i = 0; i < days.Count; i++)
@@ -197,13 +197,14 @@ public sealed partial class OverviewPage : Page
             };
 
             double pct = (double)record.ScreenMinutes / maxMin;
-            double barHeight = Math.Max(6, pct * 60);
+            double barHeight = Math.Max(8, pct * 60);
 
             var bar = new Border
             {
+                Width = 28,
                 Height = barHeight,
-                CornerRadius = new CornerRadius(4),
-                HorizontalAlignment = HorizontalAlignment.Stretch,
+                CornerRadius = new CornerRadius(6),
+                HorizontalAlignment = HorizontalAlignment.Center,
                 Background = record.ScreenMinutes > 0 ? accentBrush : layerBrush
             };
 

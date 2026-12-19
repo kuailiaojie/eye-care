@@ -8,65 +8,239 @@
     NavigationCacheMode="Required">
     <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
         <Grid HorizontalAlignment="Stretch">
-        <StackPanel Padding="32" Spacing="20" MaxWidth="720" HorizontalAlignment="Center">
-            <StackPanel Spacing="4">
-                <TextBlock Text="休息提醒" Style="{StaticResource TitleTextBlockStyle}"/>
-                <TextBlock Text="定时提醒你起身活动，放松眼睛和身体" Style="{StaticResource SubtitleTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-            </StackPanel>
+        <StackPanel Padding="32,28,32,36" Spacing="16" MaxWidth="760" HorizontalAlignment="Center">
 
-            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                    BorderThickness="1" CornerRadius="8" Padding="20">
-                <StackPanel Spacing="16">
-                    <ToggleSwitch x:Name="BreakSwitch" Header="启用休息提醒" Toggled="BreakSwitch_Toggled"/>
-                    <ToggleSwitch x:Name="RuleSwitch" Header="使用 20-20-20 护眼法则" Toggled="RuleSwitch_Toggled"/>
+            <!-- 标题区 -->
+            <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Border Style="{StaticResource EyeCareIconBadgeStyle}" Width="40" Height="40" CornerRadius="12">
+                    <FontIcon Glyph="&#xE823;" Style="{StaticResource EyeCareIconGlyphStyle}" FontSize="18"/>
+                </Border>
+                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                    <TextBlock Text="休息提醒" Style="{StaticResource EyeCarePageTitleStyle}"/>
+                    <TextBlock Text="定时提醒你起身活动，放松眼睛和身体" Style="{StaticResource EyeCarePageSubtitleStyle}"/>
+                </StackPanel>
+            </Grid>
+
+            <!-- 提醒开关 -->
+            <Border Style="{StaticResource EyeCareCardStyle}">
+                <StackPanel Spacing="14">
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <TextBlock Text="启用休息提醒" Style="{StaticResource EyeCareSettingTitleStyle}"/>
+                            <TextBlock Text="按设定间隔提醒你起身休息" Style="{StaticResource EyeCareSettingDescriptionStyle}"/>
+                        </StackPanel>
+                        <ToggleSwitch x:Name="BreakSwitch" Grid.Column="1" Toggled="BreakSwitch_Toggled"
+                                      OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center"
+                                      AutomationProperties.Name="启用休息提醒"/>
+                    </Grid>
+                    <Border Style="{StaticResource EyeCareRowDividerStyle}"/>
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <TextBlock Text="使用 20-20-20 护眼法则" Style="{StaticResource EyeCareSettingTitleStyle}"/>
+                            <TextBlock Text="每工作 20 分钟，远眺 20 英尺外至少 20 秒" Style="{StaticResource EyeCareSettingDescriptionStyle}"/>
+                        </StackPanel>
+                        <ToggleSwitch x:Name="RuleSwitch" Grid.Column="1" Toggled="RuleSwitch_Toggled"
+                                      OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center"
+                                      AutomationProperties.Name="使用 20-20-20 护眼法则"/>
+                    </Grid>
                 </StackPanel>
             </Border>
 
-            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                    BorderThickness="1" CornerRadius="8" Padding="20">
-                <StackPanel Spacing="16">
-                    <TextBlock Text="短休息" Style="{StaticResource SubtitleTextBlockStyle}" FontWeight="SemiBold"/>
-                    <StackPanel Spacing="8">
-                        <TextBlock Text="工作间隔（分钟）"/>
-                        <NumberBox x:Name="WorkIntervalBox" Minimum="1" Maximum="120" SpinButtonPlacementMode="Compact" ValueChanged="WorkIntervalBox_ValueChanged"/>
+            <!-- 短休息 -->
+            <Border Style="{StaticResource EyeCareCardStyle}">
+                <StackPanel Spacing="14">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <Border Style="{StaticResource EyeCareIconBadgeStyle}">
+                            <FontIcon Glyph="&#xE823;" Style="{StaticResource EyeCareIconGlyphStyle}"/>
+                        </Border>
+                        <TextBlock Text="短休息" Style="{StaticResource EyeCareSectionTitleStyle}" VerticalAlignment="Center"/>
                     </StackPanel>
-                    <StackPanel Spacing="8">
-                        <TextBlock Text="休息时长（秒）"/>
-                        <NumberBox x:Name="ShortBreakBox" Minimum="5" Maximum="600" SpinButtonPlacementMode="Compact" ValueChanged="ShortBreakBox_ValueChanged"/>
-                    </StackPanel>
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <TextBlock Text="工作间隔（分钟）" Style="{StaticResource EyeCareSettingTitleStyle}"/>
+                            <TextBlock Text="完成一个工作周期后触发短休息" Style="{StaticResource EyeCareSettingDescriptionStyle}"/>
+                        </StackPanel>
+                        <NumberBox x:Name="WorkIntervalBox" Grid.Column="1" Width="150" Minimum="1" Maximum="120"
+                                   SpinButtonPlacementMode="Compact" ValueChanged="WorkIntervalBox_ValueChanged"
+                                   HorizontalAlignment="Right" VerticalAlignment="Center"
+                                   AutomationProperties.Name="工作间隔（分钟）"/>
+                    </Grid>
+                    <Border Style="{StaticResource EyeCareRowDividerStyle}"/>
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <TextBlock Text="休息时长（秒）" Style="{StaticResource EyeCareSettingTitleStyle}"/>
+                            <TextBlock Text="短休息的倒计时长度" Style="{StaticResource EyeCareSettingDescriptionStyle}"/>
+                        </StackPanel>
+                        <NumberBox x:Name="ShortBreakBox" Grid.Column="1" Width="150" Minimum="5" Maximum="600"
+                                   SpinButtonPlacementMode="Compact" ValueChanged="ShortBreakBox_ValueChanged"
+                                   HorizontalAlignment="Right" VerticalAlignment="Center"
+                                   AutomationProperties.Name="休息时长（秒）"/>
+                    </Grid>
                 </StackPanel>
             </Border>
 
-            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                    BorderThickness="1" CornerRadius="8" Padding="20">
-                <StackPanel Spacing="16">
-                    <TextBlock Text="长休息" Style="{StaticResource SubtitleTextBlockStyle}" FontWeight="SemiBold"/>
-                    <ToggleSwitch x:Name="LongBreakSwitch" Header="启用长休息" Toggled="LongBreakSwitch_Toggled"/>
-                    <StackPanel Spacing="8">
-                        <TextBlock Text="长休息间隔（分钟）"/>
-                        <NumberBox x:Name="LongIntervalBox" Minimum="30" Maximum="240" SpinButtonPlacementMode="Compact" ValueChanged="LongIntervalBox_ValueChanged"/>
+            <!-- 长休息 -->
+            <Border Style="{StaticResource EyeCareCardStyle}">
+                <StackPanel Spacing="14">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <Border Style="{StaticResource EyeCareIconBadgeStyle}">
+                            <FontIcon Glyph="&#xE708;" Style="{StaticResource EyeCareIconGlyphStyle}"/>
+                        </Border>
+                        <TextBlock Text="长休息" Style="{StaticResource EyeCareSectionTitleStyle}" VerticalAlignment="Center"/>
                     </StackPanel>
-                    <StackPanel Spacing="8">
-                        <TextBlock Text="长休息时长（秒）"/>
-                        <NumberBox x:Name="LongBreakBox" Minimum="60" Maximum="1800" SpinButtonPlacementMode="Compact" ValueChanged="LongBreakBox_ValueChanged"/>
-                    </StackPanel>
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <TextBlock Text="启用长休息" Style="{StaticResource EyeCareSettingTitleStyle}"/>
+                            <TextBlock Text="按累计工作时长触发更充分的放松" Style="{StaticResource EyeCareSettingDescriptionStyle}"/>
+                        </StackPanel>
+                        <ToggleSwitch x:Name="LongBreakSwitch" Grid.Column="1" Toggled="LongBreakSwitch_Toggled"
+                                      OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center"
+                                      AutomationProperties.Name="启用长休息"/>
+                    </Grid>
+                    <Border Style="{StaticResource EyeCareRowDividerStyle}"/>
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <TextBlock Text="长休息间隔（分钟）" Style="{StaticResource EyeCareSettingTitleStyle}"/>
+                            <TextBlock Text="累计工作达到该时长后触发长休息" Style="{StaticResource EyeCareSettingDescriptionStyle}"/>
+                        </StackPanel>
+                        <NumberBox x:Name="LongIntervalBox" Grid.Column="1" Width="150" Minimum="30" Maximum="240"
+                                   SpinButtonPlacementMode="Compact" ValueChanged="LongIntervalBox_ValueChanged"
+                                   HorizontalAlignment="Right" VerticalAlignment="Center"
+                                   AutomationProperties.Name="长休息间隔（分钟）"/>
+                    </Grid>
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <TextBlock Text="长休息时长（秒）" Style="{StaticResource EyeCareSettingTitleStyle}"/>
+                            <TextBlock Text="长休息的倒计时长度" Style="{StaticResource EyeCareSettingDescriptionStyle}"/>
+                        </StackPanel>
+                        <NumberBox x:Name="LongBreakBox" Grid.Column="1" Width="150" Minimum="60" Maximum="1800"
+                                   SpinButtonPlacementMode="Compact" ValueChanged="LongBreakBox_ValueChanged"
+                                   HorizontalAlignment="Right" VerticalAlignment="Center"
+                                   AutomationProperties.Name="长休息时长（秒）"/>
+                    </Grid>
                 </StackPanel>
             </Border>
 
-            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                    BorderThickness="1" CornerRadius="8" Padding="20">
-                <StackPanel Spacing="16">
-                    <TextBlock Text="高级选项" Style="{StaticResource SubtitleTextBlockStyle}" FontWeight="SemiBold"/>
-                    <ToggleSwitch x:Name="PreBreakHeadsUpSwitch" Header="休息前 30 秒微提示（浮窗缓冲，支持推迟 5 分钟）" Toggled="PreBreakHeadsUpSwitch_Toggled"/>
-                    <ToggleSwitch x:Name="AntiImpulsiveSwitch" Header="防冲动跳过模式（休息前 5 秒锁定跳过按钮）" Toggled="AntiImpulsiveSwitch_Toggled"/>
-                    <ToggleSwitch x:Name="BreakSoundSwitch" Header="休息完成提示音（轻柔声音提醒恢复工作）" Toggled="BreakSoundSwitch_Toggled"/>
-                    <ToggleSwitch x:Name="SmartPauseSwitch" Header="智能暂停（离开电脑时自动暂停计时）" Toggled="SmartPauseSwitch_Toggled"/>
-                    <ToggleSwitch x:Name="EnforceSwitch" Header="强制休息（休息时全屏覆盖不可跳过）" Toggled="EnforceSwitch_Toggled"/>
-                    <Button x:Name="BreakNowButton" Content="💆 立即休息" HorizontalAlignment="Left" Click="BreakNowButton_Click" Style="{StaticResource AccentButtonStyle}"/>
+            <!-- 高级选项 -->
+            <Border Style="{StaticResource EyeCareCardStyle}">
+                <StackPanel Spacing="14">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <Border Style="{StaticResource EyeCareIconBadgeStyle}">
+                            <FontIcon Glyph="&#xE713;" Style="{StaticResource EyeCareIconGlyphStyle}"/>
+                        </Border>
+                        <TextBlock Text="高级选项" Style="{StaticResource EyeCareSectionTitleStyle}" VerticalAlignment="Center"/>
+                    </StackPanel>
+
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <TextBlock Text="休息前 30 秒微提示" Style="{StaticResource EyeCareSettingTitleStyle}"/>
+                            <TextBlock Text="浮窗缓冲，支持推迟 5 分钟" Style="{StaticResource EyeCareSettingDescriptionStyle}"/>
+                        </StackPanel>
+                        <ToggleSwitch x:Name="PreBreakHeadsUpSwitch" Grid.Column="1" Toggled="PreBreakHeadsUpSwitch_Toggled"
+                                      OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center"
+                                      AutomationProperties.Name="休息前 30 秒微提示"/>
+                    </Grid>
+                    <Border Style="{StaticResource EyeCareRowDividerStyle}"/>
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <TextBlock Text="防冲动跳过模式" Style="{StaticResource EyeCareSettingTitleStyle}"/>
+                            <TextBlock Text="休息前 5 秒锁定跳过按钮" Style="{StaticResource EyeCareSettingDescriptionStyle}"/>
+                        </StackPanel>
+                        <ToggleSwitch x:Name="AntiImpulsiveSwitch" Grid.Column="1" Toggled="AntiImpulsiveSwitch_Toggled"
+                                      OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center"
+                                      AutomationProperties.Name="防冲动跳过模式"/>
+                    </Grid>
+                    <Border Style="{StaticResource EyeCareRowDividerStyle}"/>
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <TextBlock Text="休息完成提示音" Style="{StaticResource EyeCareSettingTitleStyle}"/>
+                            <TextBlock Text="轻柔声音提醒恢复工作" Style="{StaticResource EyeCareSettingDescriptionStyle}"/>
+                        </StackPanel>
+                        <ToggleSwitch x:Name="BreakSoundSwitch" Grid.Column="1" Toggled="BreakSoundSwitch_Toggled"
+                                      OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center"
+                                      AutomationProperties.Name="休息完成提示音"/>
+                    </Grid>
+                    <Border Style="{StaticResource EyeCareRowDividerStyle}"/>
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <TextBlock Text="智能暂停" Style="{StaticResource EyeCareSettingTitleStyle}"/>
+                            <TextBlock Text="离开电脑时自动暂停计时" Style="{StaticResource EyeCareSettingDescriptionStyle}"/>
+                        </StackPanel>
+                        <ToggleSwitch x:Name="SmartPauseSwitch" Grid.Column="1" Toggled="SmartPauseSwitch_Toggled"
+                                      OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center"
+                                      AutomationProperties.Name="智能暂停"/>
+                    </Grid>
+                    <Border Style="{StaticResource EyeCareRowDividerStyle}"/>
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <TextBlock Text="强制休息" Style="{StaticResource EyeCareSettingTitleStyle}"/>
+                            <TextBlock Text="休息时全屏覆盖不可跳过" Style="{StaticResource EyeCareSettingDescriptionStyle}"/>
+                        </StackPanel>
+                        <ToggleSwitch x:Name="EnforceSwitch" Grid.Column="1" Toggled="EnforceSwitch_Toggled"
+                                      OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center"
+                                      AutomationProperties.Name="强制休息"/>
+                    </Grid>
+
+                    <Border Style="{StaticResource EyeCareRowDividerStyle}"/>
+                    <Button x:Name="BreakNowButton" HorizontalAlignment="Left" Click="BreakNowButton_Click"
+                            Style="{StaticResource EyeCareAccentButtonStyle}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <FontIcon Glyph="&#xE823;" FontSize="14"/>
+                            <TextBlock Text="立即休息"/>
+                        </StackPanel>
+                    </Button>
                 </StackPanel>
             </Border>
         </StackPanel>

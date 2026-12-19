@@ -79,7 +79,7 @@ public sealed partial class FilterPage : Page
     private static void HighlightButton(Button btn, bool active)
     {
         if (btn == null) return;
-        var style = Helpers.ThemeResources.ResolveStyle(active ? "AccentButtonStyle" : "DefaultButtonStyle");
+        var style = Helpers.ThemeResources.ResolveStyle(active ? "EyeCarePresetButtonActiveStyle" : "EyeCarePresetButtonStyle");
         if (style is not null) btn.Style = style;
     }
 

@@ -8,17 +8,32 @@
     NavigationCacheMode="Required">
     <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
         <Grid HorizontalAlignment="Stretch">
-        <StackPanel Padding="32" Spacing="20" MaxWidth="720" HorizontalAlignment="Center">
-            <StackPanel Spacing="4">
-                <TextBlock Text="蓝光与亮度" Style="{StaticResource TitleTextBlockStyle}"/>
-                <TextBlock Text="过滤有害蓝光，调节屏幕亮度，让眼睛更舒适" Style="{StaticResource SubtitleTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-            </StackPanel>
+        <StackPanel Padding="32,28,32,36" Spacing="16" MaxWidth="760" HorizontalAlignment="Center">
 
-            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                    BorderThickness="1" CornerRadius="8" Padding="20">
-                <StackPanel Spacing="12">
-                    <TextBlock Text="场景预设" Style="{StaticResource SubtitleTextBlockStyle}" FontWeight="SemiBold"/>
+            <!-- 标题区 -->
+            <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Border Style="{StaticResource EyeCareIconBadgeStyle}" Width="40" Height="40" CornerRadius="12">
+                    <FontIcon Glyph="&#xE706;" Style="{StaticResource EyeCareIconGlyphStyle}" FontSize="18"/>
+                </Border>
+                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                    <TextBlock Text="蓝光与亮度" Style="{StaticResource EyeCarePageTitleStyle}"/>
+                    <TextBlock Text="过滤有害蓝光，调节屏幕亮度，让眼睛更舒适" Style="{StaticResource EyeCarePageSubtitleStyle}"/>
+                </StackPanel>
+            </Grid>
+
+            <!-- 场景预设 -->
+            <Border Style="{StaticResource EyeCareCardStyle}">
+                <StackPanel Spacing="14">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <Border Style="{StaticResource EyeCareIconBadgeStyle}">
+                            <FontIcon Glyph="&#xE790;" Style="{StaticResource EyeCareIconGlyphStyle}"/>
+                        </Border>
+                        <TextBlock Text="场景预设" Style="{StaticResource EyeCareSectionTitleStyle}" VerticalAlignment="Center"/>
+                    </StackPanel>
                     <Grid ColumnSpacing="8">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
@@ -26,107 +41,198 @@
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
-                        <Button x:Name="ProfileOfficeBtn" Grid.Column="0" HorizontalAlignment="Stretch" Padding="8,12" Click="ProfileOffice_Click">
+                        <Button x:Name="ProfileOfficeBtn" Grid.Column="0" Style="{StaticResource EyeCarePresetButtonStyle}" Click="ProfileOffice_Click">
                             <StackPanel Spacing="4" HorizontalAlignment="Center">
                                 <TextBlock Text="💻 办公" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-                                <TextBlock Text="5000K · 90%" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" HorizontalAlignment="Center"/>
+                                <TextBlock Text="5000K · 90%" FontSize="11" Opacity="0.78" HorizontalAlignment="Center"/>
                             </StackPanel>
                         </Button>
-                        <Button x:Name="ProfileReadingBtn" Grid.Column="1" HorizontalAlignment="Stretch" Padding="8,12" Click="ProfileReading_Click">
+                        <Button x:Name="ProfileReadingBtn" Grid.Column="1" Style="{StaticResource EyeCarePresetButtonStyle}" Click="ProfileReading_Click">
                             <StackPanel Spacing="4" HorizontalAlignment="Center">
                                 <TextBlock Text="📖 阅读" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-                                <TextBlock Text="4200K · 80%" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" HorizontalAlignment="Center"/>
+                                <TextBlock Text="4200K · 80%" FontSize="11" Opacity="0.78" HorizontalAlignment="Center"/>
                             </StackPanel>
                         </Button>
-                        <Button x:Name="ProfileSleepBtn" Grid.Column="2" HorizontalAlignment="Stretch" Padding="8,12" Click="ProfileSleep_Click">
+                        <Button x:Name="ProfileSleepBtn" Grid.Column="2" Style="{StaticResource EyeCarePresetButtonStyle}" Click="ProfileSleep_Click">
                             <StackPanel Spacing="4" HorizontalAlignment="Center">
                                 <TextBlock Text="🌙 助眠" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-                                <TextBlock Text="3200K · 65%" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" HorizontalAlignment="Center"/>
+                                <TextBlock Text="3200K · 65%" FontSize="11" Opacity="0.78" HorizontalAlignment="Center"/>
                             </StackPanel>
                         </Button>
-                        <Button x:Name="ProfileOriginalBtn" Grid.Column="3" HorizontalAlignment="Stretch" Padding="8,12" Click="ProfileOriginal_Click">
+                        <Button x:Name="ProfileOriginalBtn" Grid.Column="3" Style="{StaticResource EyeCarePresetButtonStyle}" Click="ProfileOriginal_Click">
                             <StackPanel Spacing="4" HorizontalAlignment="Center">
                                 <TextBlock Text="🎬 原色" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-                                <TextBlock Text="6500K · 还原" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" HorizontalAlignment="Center"/>
+                                <TextBlock Text="6500K · 还原" FontSize="11" Opacity="0.78" HorizontalAlignment="Center"/>
                             </StackPanel>
                         </Button>
                     </Grid>
                 </StackPanel>
             </Border>
 
-            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                    BorderThickness="1" CornerRadius="8" Padding="20">
+            <!-- 蓝光过滤 -->
+            <Border Style="{StaticResource EyeCareCardStyle}">
                 <StackPanel Spacing="16">
-                    <ToggleSwitch x:Name="BlueLightSwitch" Header="蓝光过滤（暖色调）" Toggled="BlueLightSwitch_Toggled"/>
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <Border Style="{StaticResource EyeCareIconBadgeStyle}">
+                            <FontIcon Glyph="&#xE706;" Style="{StaticResource EyeCareIconGlyphStyle}"/>
+                        </Border>
+                        <TextBlock Text="蓝光过滤" Style="{StaticResource EyeCareSectionTitleStyle}" VerticalAlignment="Center"/>
+                    </StackPanel>
+
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <TextBlock Text="蓝光过滤（暖色调）" Style="{StaticResource EyeCareSettingTitleStyle}"/>
+                            <TextBlock Text="降低屏幕色温，减少蓝光刺激；定时休息仍是缓解视疲劳的核心" Style="{StaticResource EyeCareSettingDescriptionStyle}"/>
+                        </StackPanel>
+                        <ToggleSwitch x:Name="BlueLightSwitch" Grid.Column="1" Toggled="BlueLightSwitch_Toggled"
+                                      OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center"
+                                      AutomationProperties.Name="蓝光过滤"/>
+                    </Grid>
+
                     <InfoBar IsOpen="True" Severity="Informational"
                              Title="蓝光过滤说明"
                              Message="夜间降低屏幕色温有助于褪黑素分泌、改善睡眠；临床研究（Cochrane 2023）显示其对缓解视疲劳的直接证据有限，定时休息才是缓解数字眼疲劳最有效的手段。"/>
 
-                    <StackPanel Spacing="8">
-                        <TextBlock Text="过滤方式" FontWeight="SemiBold"/>
-                        <ComboBox x:Name="FilterModeSelector" SelectionChanged="FilterModeSelector_SelectionChanged" HorizontalAlignment="Left" MinWidth="280">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="过滤方式" Style="{StaticResource EyeCareSettingTitleStyle}"/>
+                        <ComboBox x:Name="FilterModeSelector" SelectionChanged="FilterModeSelector_SelectionChanged"
+                                  HorizontalAlignment="Left" MinWidth="320">
                             <ComboBoxItem Content="叠加层（兼容性最好，所有场景可用）" Tag="Overlay"/>
                             <ComboBoxItem Content="系统级 Gamma 校正（f.lux 同款，游戏全屏也生效）" Tag="GammaRamp"/>
                         </ComboBox>
-                        <TextBlock x:Name="FilterModeHintText" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="FilterModeHintText" Style="{StaticResource EyeCareSettingDescriptionStyle}" TextWrapping="Wrap"/>
                     </StackPanel>
 
-                    <StackPanel Spacing="8">
-                        <TextBlock Text="色温" FontWeight="SemiBold"/>
+                    <Border Style="{StaticResource EyeCareRowDividerStyle}"/>
+
+                    <StackPanel Spacing="4">
+                        <Grid>
+                            <TextBlock Text="色温" Style="{StaticResource EyeCareSettingTitleStyle}"/>
+                            <TextBlock x:Name="TempValueText" HorizontalAlignment="Right" FontWeight="SemiBold"
+                                       Foreground="{ThemeResource EyeCareAccentTextBrush}"/>
+                        </Grid>
                         <Slider x:Name="TempSlider" Minimum="1000" Maximum="10000" StepFrequency="100"
                                 ValueChanged="TempSlider_ValueChanged"/>
-                        <TextBlock x:Name="TempValueText" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                    </StackPanel>
-                    <StackPanel Spacing="8">
-                        <TextBlock Text="过滤强度" FontWeight="SemiBold"/>
-                        <Slider x:Name="StrengthSlider" Minimum="0" Maximum="1" StepFrequency="0.05"
-                                ValueChanged="StrengthSlider_ValueChanged"/>
-                        <TextBlock x:Name="StrengthValueText" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
                     </StackPanel>
 
-                    <ToggleSwitch x:Name="DayNightSwitch" Header="自动昼夜色温（白天偏白，夜间偏暖）" Toggled="DayNightSwitch_Toggled"/>
-                    <StackPanel x:Name="DayNightPanel" Spacing="16">
-                        <StackPanel Spacing="8">
-                            <TextBlock Text="白天色温" FontWeight="SemiBold"/>
-                            <Slider x:Name="DayTempSlider" Minimum="4000" Maximum="10000" StepFrequency="100"
-                                    ValueChanged="DayTempSlider_ValueChanged"/>
-                            <TextBlock x:Name="DayTempValueText" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                        </StackPanel>
-                        <StackPanel Spacing="8">
-                            <TextBlock Text="夜间色温" FontWeight="SemiBold"/>
-                            <Slider x:Name="NightTempSlider" Minimum="1000" Maximum="6000" StepFrequency="100"
-                                    ValueChanged="NightTempSlider_ValueChanged"/>
-                            <TextBlock x:Name="NightTempValueText" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                        </StackPanel>
+                    <StackPanel Spacing="4">
+                        <Grid>
+                            <TextBlock Text="过滤强度" Style="{StaticResource EyeCareSettingTitleStyle}"/>
+                            <TextBlock x:Name="StrengthValueText" HorizontalAlignment="Right" FontWeight="SemiBold"
+                                       Foreground="{ThemeResource EyeCareAccentTextBrush}"/>
+                        </Grid>
+                        <Slider x:Name="StrengthSlider" Minimum="0" Maximum="1" StepFrequency="0.05"
+                                ValueChanged="StrengthSlider_ValueChanged"/>
                     </StackPanel>
+
+                    <Border Style="{StaticResource EyeCareRowDividerStyle}"/>
+
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <TextBlock Text="自动昼夜色温" Style="{StaticResource EyeCareSettingTitleStyle}"/>
+                            <TextBlock Text="白天偏白，夜间偏暖，随日落平滑过渡" Style="{StaticResource EyeCareSettingDescriptionStyle}"/>
+                        </StackPanel>
+                        <ToggleSwitch x:Name="DayNightSwitch" Grid.Column="1" Toggled="DayNightSwitch_Toggled"
+                                      OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center"
+                                      AutomationProperties.Name="自动昼夜色温"/>
+                    </Grid>
+
+                    <Border x:Name="DayNightPanel" Style="{StaticResource EyeCareStatTileStyle}" Padding="14">
+                        <StackPanel Spacing="14">
+                            <StackPanel Spacing="4">
+                                <Grid>
+                                    <TextBlock Text="白天色温" Style="{StaticResource EyeCareSettingTitleStyle}"/>
+                                    <TextBlock x:Name="DayTempValueText" HorizontalAlignment="Right" FontWeight="SemiBold"
+                                               Foreground="{ThemeResource EyeCareAccentTextBrush}"/>
+                                </Grid>
+                                <Slider x:Name="DayTempSlider" Minimum="4000" Maximum="10000" StepFrequency="100"
+                                        ValueChanged="DayTempSlider_ValueChanged"/>
+                            </StackPanel>
+                            <StackPanel Spacing="4">
+                                <Grid>
+                                    <TextBlock Text="夜间色温" Style="{StaticResource EyeCareSettingTitleStyle}"/>
+                                    <TextBlock x:Name="NightTempValueText" HorizontalAlignment="Right" FontWeight="SemiBold"
+                                               Foreground="{ThemeResource EyeCareAccentTextBrush}"/>
+                                </Grid>
+                                <Slider x:Name="NightTempSlider" Minimum="1000" Maximum="6000" StepFrequency="100"
+                                        ValueChanged="NightTempSlider_ValueChanged"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
             </Border>
 
-            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                    BorderThickness="1" CornerRadius="8" Padding="20">
+            <!-- 屏幕亮度 -->
+            <Border Style="{StaticResource EyeCareCardStyle}">
                 <StackPanel Spacing="16">
-                    <ToggleSwitch x:Name="BrightnessSwitch" Header="屏幕亮度调节" Toggled="BrightnessSwitch_Toggled"/>
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <Border Style="{StaticResource EyeCareIconBadgeStyle}">
+                            <FontIcon Glyph="&#xE706;" Style="{StaticResource EyeCareIconGlyphStyle}"/>
+                        </Border>
+                        <TextBlock Text="屏幕亮度" Style="{StaticResource EyeCareSectionTitleStyle}" VerticalAlignment="Center"/>
+                    </StackPanel>
+
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <TextBlock Text="屏幕亮度调节" Style="{StaticResource EyeCareSettingTitleStyle}"/>
+                            <TextBlock Text="柔和降低屏幕亮度，避免低亮度下刺眼" Style="{StaticResource EyeCareSettingDescriptionStyle}"/>
+                        </StackPanel>
+                        <ToggleSwitch x:Name="BrightnessSwitch" Grid.Column="1" Toggled="BrightnessSwitch_Toggled"
+                                      OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center"
+                                      AutomationProperties.Name="屏幕亮度调节"/>
+                    </Grid>
+
                     <InfoBar IsOpen="True" Severity="Informational"
                              Title="PWM 频闪提示"
                              Message="若低亮度下屏幕出现肉眼可见频闪（PWM 调光），建议将显示器物理亮度调至 100%，再用本软件调暗，可同时获得低亮度与无频闪。"/>
-                    <StackPanel Spacing="8">
-                        <TextBlock Text="亮度" FontWeight="SemiBold"/>
+
+                    <StackPanel Spacing="4">
+                        <Grid>
+                            <TextBlock Text="亮度" Style="{StaticResource EyeCareSettingTitleStyle}"/>
+                            <TextBlock x:Name="BrightnessValueText" HorizontalAlignment="Right" FontWeight="SemiBold"
+                                       Foreground="{ThemeResource EyeCareAccentTextBrush}"/>
+                        </Grid>
                         <Slider x:Name="BrightnessSlider" Minimum="0.5" Maximum="1" StepFrequency="0.01"
                                 ValueChanged="BrightnessSlider_ValueChanged"/>
-                        <TextBlock x:Name="BrightnessValueText" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
                     </StackPanel>
                 </StackPanel>
             </Border>
 
-            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                    BorderThickness="1" CornerRadius="8" Padding="20">
-                <StackPanel Spacing="8">
-                    <ToggleSwitch x:Name="FullscreenPauseSwitch" Header="全屏程序时自动暂停（游戏 / 视频 / 演示）" Toggled="FullscreenPauseSwitch_Toggled"/>
-                    <TextBlock Text="检测到全屏程序时暂停过滤与休息计时，退出全屏后自动恢复（f.lux 同类行为）。"
-                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"/>
+            <!-- 全屏自动暂停 -->
+            <Border Style="{StaticResource EyeCareCardStyle}">
+                <StackPanel Spacing="12">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <Border Style="{StaticResource EyeCareIconBadgeStyle}">
+                            <FontIcon Glyph="&#xE7F4;" Style="{StaticResource EyeCareIconGlyphStyle}"/>
+                        </Border>
+                        <TextBlock Text="全屏自动暂停" Style="{StaticResource EyeCareSectionTitleStyle}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <TextBlock Text="全屏程序时自动暂停" Style="{StaticResource EyeCareSettingTitleStyle}"/>
+                            <TextBlock Text="检测到全屏程序（游戏 / 视频 / 演示）时暂停过滤与休息计时，退出全屏后自动恢复（f.lux 同类行为）。"
+                                       Style="{StaticResource EyeCareSettingDescriptionStyle}"/>
+                        </StackPanel>
+                        <ToggleSwitch x:Name="FullscreenPauseSwitch" Grid.Column="1" Toggled="FullscreenPauseSwitch_Toggled"
+                                      OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center"
+                                      AutomationProperties.Name="全屏程序时自动暂停"/>
+                    </Grid>
                 </StackPanel>
             </Border>
         </StackPanel>
